@@ -1,0 +1,112 @@
+name: Update Avito Prices
+on:
+  schedule:
+    - cron: '0 9 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/update-prices.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  prices:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch Avito Smolensk Median Prices
+        run: |
+          python3 - << 'EOF'
+          import urllib.request, urllib.parse, re, json, statistics, time, os
+          from datetime import datetime, timezone, timedelta
+
+          ITEMS = [
+              {"id": "cpu_1", "q": "Ryzen 5 3600", "min": 3000, "max": 9000, "def": 5500},
+              {"id": "cpu_2", "q": "Ryzen 5 5600", "min": 5500, "max": 13000, "def": 8500},
+              {"id": "cpu_3", "q": "Ryzen 5 7500F", "min": 9500, "max": 18000, "def": 13500},
+              {"id": "cpu_4", "q": "Ryzen 7 7800X3D", "min": 22000, "max": 42000, "def": 31000},
+
+              {"id": "mb_1", "q": "материнская плата B450", "min": 2500, "max": 8000, "def": 4800},
+              {"id": "mb_2", "q": "материнская плата B550", "min": 4000, "max": 11500, "def": 6800},
+              {"id": "mb_3", "q": "материнская плата B650", "min": 7000, "max": 16000, "def": 10500},
+
+              {"id": "ram_1", "q": "оперативная память DDR4 16gb", "min": 1200, "max": 4000, "def": 2200},
+              {"id": "ram_2", "q": "оперативная память DDR4 32gb", "min": 2500, "max": 7500, "def": 4200},
+              {"id": "ram_3", "q": "оперативная память DDR5 32gb", "min": 5000, "max": 13000, "def": 8000},
+
+              {"id": "gpu_1", "q": "RX 580 8gb", "min": 3000, "max": 8500, "def": 5500},
+              {"id": "gpu_2", "q": "GTX 1660 Super", "min": 7000, "max": 14500, "def": 10500},
+              {"id": "gpu_3", "q": "RX 6600 8gb", "min": 11000, "max": 20000, "def": 15500},
+              {"id": "gpu_4", "q": "RTX 3060 12gb", "min": 16000, "max": 27000, "def": 21500},
+              {"id": "gpu_5", "q": "RTX 3070", "min": 20000, "max": 34000, "def": 26500},
+              {"id": "gpu_6", "q": "RTX 4070", "min": 35000, "max": 55000, "def": 44000},
+              {"id": "gpu_7", "q": "RTX 4070 Super", "min": 44000, "max": 68000, "def": 54000},
+
+              {"id": "case_1", "q": "корпус для пк atx", "min": 1000, "max": 4500, "def": 2200},
+              {"id": "case_2", "q": "игровой корпус для пк", "min": 2000, "max": 6500, "def": 3500},
+
+              {"id": "mon_1", "q": "монитор 144 гц", "min": 5000, "max": 12000, "def": 7500},
+              {"id": "mon_2", "q": "монитор 165 гц", "min": 6500, "max": 15000, "def": 9500},
+              {"id": "mon_3", "q": "монитор 2k 144 гц", "min": 10000, "max": 22000, "def": 15000}
+          ]
+
+          old_prices = {}
+          if os.path.exists("prices.json"):
+              try:
+                  with open("prices.json", "r", encoding="utf-8") as f:
+                      old_prices = json.load(f).get("prices", {})
+              except Exception:
+                  pass
+
+          new_prices = {}
+          live_hits = 0
+          base = "https://" + "m.avito.ru" + "/smolensk?q="
+
+          for it in ITEMS:
+              url = base + urllib.parse.quote(it["q"])
+              found = []
+              try:
+                  req = urllib.request.Request(url, headers={
+                      "User-Agent": "Mozilla/5.0 (Linux; Android 13; SM-G991B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+                      "Accept-Language": "ru-RU,ru;q=0.9"
+                  })
+                  html = urllib.request.urlopen(req, timeout=15).read().decode("utf-8", "ignore")
+                  raw_nums = re.findall(r'(?:"price"|content)="?(\d{4,6})"?', html)
+                  for n_str in raw_nums:
+                      val = int(n_str)
+                      if it["min"] <= val <= it["max"]:
+                          found.append(val)
+              except Exception as e:
+                  print("Err:", it["q"], e)
+
+              if len(found) >= 2:
+                  med = int(round(statistics.median(found) / 100.0) * 100)
+                  new_prices[it["id"]] = {"price": med, "live": True, "count": len(found)}
+                  live_hits += 1
+              else:
+                  prev = old_prices.get(it["id"], {})
+                  new_prices[it["id"]] = {
+                      "price": prev.get("price", it["def"]),
+                      "live": False,
+                      "count": 0
+                  }
+              time.sleep(1.5)
+
+          msk = timezone(timedelta(hours=3))
+          now_str = datetime.now(msk).strftime("%d.%m.%Y %H:%M")
+          out = {
+              "updated": now_str,
+              "live_hits": live_hits,
+              "prices": new_prices
+          }
+          with open("prices.json", "w", encoding="utf-8") as f:
+              json.dump(out, f, ensure_ascii=False, indent=2)
+          EOF
+      - name: Commit prices
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add prices.json
+          git commit -m "Update Avito Smolensk prices" || exit 0
+          git push
