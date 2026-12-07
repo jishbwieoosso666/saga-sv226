@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сборка ПК • Смоленск</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; padding: 14px; background: #0f172a; color: #f8fafc; }
+    .card { background: #1e293b; padding: 14px; border-radius: 14px; margin-bottom: 12px; border: 1px solid #334155; }
+    .budget-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .budget-val { font-size: 22px; font-weight: 800; color: #38bdf8; }
+    .step-btns { display: flex; gap: 6px; }
+    .step-btn { background: #334155; color: #fff; border: none; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    input[type=range] { width: 100%; accent-color: #38bdf8; height: 6px; margin: 8px 0 4px; }
+    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; margin-top: 10px; border-top: 1px solid #334155; font-size: 14px; font-weight: 600; }
+    .switch { position: relative; width: 46px; height: 26px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #475569; border-radius: 26px; transition: .2s; }
+    .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
+    input:checked + .slider { background: #10b981; }
+    input:checked + .slider:before { transform: translateX(20px); }
+    .summary { display: flex; justify-content: space-between; font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
+    .tier-badge { display: inline-block; background: #1d4ed8; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; margin-bottom: 10px; }
+    .part { background: #0f172a; padding: 11px 12px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #334155; }
+    .part:last-child { margin-bottom: 0; }
+    .part-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+    .part-cat { font-size: 12px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
+    .cond-toggle { display: flex; background: #1e293b; border-radius: 8px; padding: 2px; border: 1px solid #334155; }
+    .cond-btn { border: none; background: none; color: #94a3b8; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
+    .cond-btn.used.active { background: #d97706; color: #fff; }
+    .cond-btn.new.active { background: #10b981; color: #fff; }
+    .part-name { font-size: 15px; font-weight: 700; color: #f1f5f9; margin-bottom: 6px; }
+    .part-foot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .part-price { font-weight: 800; color: #38bdf8; }
+    .find-link { color: #a78bfa; text-decoration: none; font-weight: 600; font-size: 12px; }
+    .warn { text-align: center; padding: 20px 10px; color: #fbbf24; font-size: 14px; line-height: 1.4; }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <div class="budget-top">
+    <div>
+      <div style="font-size:12px;color:#94a3b8;">Твой бюджет</div>
+      <div class="budget-val" id="budgetText">55 000 ₽</div>
+    </div>
+    <div class="step-btns">
+      <button class="step-btn" onclick="stepBudget(-1000)">-1к</button>
+      <button class="step-btn" onclick="stepBudget(1000)">+1к</button>
+      <button class="step-btn" onclick="stepBudget(5000)">+5к</button>
+    </div>
+  </div>
+  <input type="range" id="budgetRange" min="0" max="200000" step="1000" value="55000" oninput="onSlide(this.value)">
+
+  <div class="toggle-row">
+    <span>🖥 Включить монитор 144+ Гц в бюджет</span>
+    <label class="switch">
+      <input type="checkbox" id="monCheck" checked onchange="render()">
+      <span class="slider"></span>
+    </label>
+  </div>
+</div>
+
+<div class="card" id="resultCard"></div>
+
+<script>
+const H = 'https://';
+
+const cond = JSON.parse(localStorage.getItem('pc_cond')) || {
+  cpu: 'used',
+  gpu: 'used',
+  mobo: 'used',
+  ram: 'used',
+  ssd: 'used',
+  psu: 'new',
+  pcCase: 'used',
+  mon: 'used'
+};
+
+const CATS = [
+  { key: 'gpu', title: 'Видеокарта' },
+  { key: 'cpu', title: 'Процессор' },
+  { key: 'mobo', title: 'Материнская плата' },
+  { key: 'ram', title: 'Оперативная память' },
+  { key: 'ssd', title: 'SSD накопитель' },
+  { key: 'psu', title: 'Блок питания' },
+  { key: 'pcCase', title: 'Корпус и охлаждение' }
+];
+
+const MONITORS = [
+  { name: '24" IPS 144-165 Гц FullHD (MSI / AOC / Acer)', query: 'монитор 144 гц ips 24', used: 8500, fresh: 13500 },
+  { name: '24" IPS 165-180 Гц FullHD (ASUS TUF / Gigabyte)', query: 'монитор 165 гц ips 24', used: 10500, fresh: 16000 },
+  { name: '27" IPS 165-180 Гц 2K QHD (Redmi / Titan Army)', query: 'монитор 27 2k 165 гц ips', used: 14500, fresh: 21000 }
+];
+
+const TIERS = [
+  {
+    level: 'Базовый старт (CS2, Dota 2, GTA V на высоких)',
+    parts: {
+      cpu: { name: 'AMD Ryzen 5 2600 (6 ядер / 12 потоков)', query: 'Ryzen 5 2600', used: 3200, fresh: 5800 },
+      mobo: { name: 'B450 AM4 (MSI / Gigabyte / ASUS)', query: 'материнская плата B450 AM4', used: 4000, fresh: 6500 },
+      ram: { name: '16 ГБ DDR4 (2x8 ГБ 3200 МГц)', query: 'DDR4 16gb 3200', used: 2400, fresh: 3800 },
+      gpu: { name: 'GTX 1060 6 ГБ или RX 580 8 ГБ', query: 'GTX 1060 6gb', used: 6500, fresh: 13500 },
+      ssd: { name: 'SSD 512 ГБ SATA / NVMe', query: 'SSD 512gb', used: 2200, fresh: 3600 },
+      psu: { name: 'DeepCool PF500 500W (80+)', query: 'блок питания 500w', used: 2000, fresh: 3700 },
+      pcCase: { name: 'Продуваемый корпус ATX + кулер 3 трубки', query: 'корпус пк atx', used: 1800, fresh: 3500 }
+    }
+  },
+  {
+    level: 'Народный 1080p (все новинки на средне-высоких)',
+    parts: {
+      cpu: { name: 'AMD Ryzen 5 3600 (6 ядер / 12 потоков)', query: 'Ryzen 5 3600', used: 5000, fresh: 7500 },
+      mobo: { name: 'B450 / B550 AM4 с радиатором VRM', query: 'материнская плата B450 AM4', used: 4500, fresh: 7500 },
+      ram: { name: '16 ГБ DDR4 (2x8 ГБ 3200 МГц)', query: 'DDR4 16gb 3200', used: 2500, fresh: 3900 },
+      gpu: { name: 'GTX 1660 Super 6 ГБ или RX 6600 8 ГБ', query: 'RX 6600 8gb', used: 13500, fresh: 23500 },
+      ssd: { name: 'M.2 NVMe SSD 512 ГБ', query: 'SSD M2 NVMe 512gb', used: 2500, fresh: 4000 },
+      psu: { name: 'DeepCool PK550D / Montech 550W Bronze', query: 'блок питания 550w bronze', used: 2600, fresh: 4600 },
+      pcCase: { name: 'Корпус с сеткой спереди + башня ID-Cooling', query: 'корпус пк продуваемый', used: 2200, fresh: 4200 }
+    }
+  },
+  {
+    level: 'Оптимальный FullHD (Ультра настройки + DLSS)',
+    parts: {
+      cpu: { name: 'AMD Ryzen 5 5600 (6 ядер / 12 потоков)', query: 'Ryzen 5 5600', used: 7800, fresh: 10500 },
+      mobo: { name: 'B550M AM4 (MSI Pro / Gigabyte DS3H)', query: 'материнская плата B550M', used: 6200, fresh: 9200 },
+      ram: { name: '16 ГБ DDR4 (2x8 ГБ 3600 МГц)', query: 'DDR4 16gb 3600', used: 2800, fresh: 4300 },
+      gpu: { name: 'RTX 3060 12 ГБ или RX 6600 XT 8 ГБ', query: 'RTX 3060 12gb', used: 19500, fresh: 30500 },
+      ssd: { name: 'M.2 NVMe SSD 1 ТБ (PCIe 3.0/4.0)', query: 'SSD M2 NVMe 1tb', used: 4200, fresh: 6500 },
+      psu: { name: 'DeepCool PK600D / XPG Pylon 650W Bronze', query: 'блок питания 650w bronze', used: 3200, fresh: 5400 },
+      pcCase: { name: 'Корпус Mesh ATX + кулер 4 трубки', query: 'корпус пк mesh', used: 2500, fresh: 4800 }
+    }
+  },
+  {
+    level: 'Уверенный 2K QHD (Высокие / Ультра в 144 Гц)',
+    parts: {
+      cpu: { name: 'AMD Ryzen 5 5600 или Intel i5-12400F', query: 'Ryzen 5 5600', used: 8000, fresh: 11000 },
+      mobo: { name: 'B550 / B660 (с охлаждением цепей питания)', query: 'материнская плата B550', used: 6800, fresh: 10200 },
+      ram: { name: '32 ГБ DDR4 (2x16 ГБ 3200-3600 МГц)', query: 'DDR4 32gb 3200', used: 4800, fresh: 7200 },
+      gpu: { name: 'RTX 3070 8 ГБ / RTX 4060 Ti / RX 6700 XT', query: 'RTX 3070', used: 26500, fresh: 41000 },
+      ssd: { name: 'M.2 NVMe SSD 1 ТБ (быстрый с буфером)', query: 'SSD M2 NVMe 1tb', used: 4500, fresh: 7200 },
+      psu: { name: 'DeepCool DQ750 / Montech Gamma II 650W Gold', query: 'блок питания 650w gold', used: 4500, fresh: 7500 },
+      pcCase: { name: 'Продуваемый корпус с 3-4 вертушками + башня', query: 'корпус пк 4 вентилятора', used: 3200, fresh: 5800 }
+    }
+  },
+  {
+    level: 'Платформа AM5 + DDR5 (Запас на годы вперёд)',
+    parts: {
+      cpu: { name: 'AMD Ryzen 5 7500F (AM5, 6 ядер / 12 потоков)', query: 'Ryzen 5 7500F', used: 12500, fresh: 15500 },
+      mobo: { name: 'B650M AM5 (DDR5, PCIe 4.0)', query: 'материнская плата B650M', used: 9500, fresh: 13500 },
+      ram: { name: '32 ГБ DDR5 (2x16 ГБ 5600-6000 МГц)', query: 'DDR5 32gb 6000', used: 7800, fresh: 10800 },
+      gpu: { name: 'RTX 4070 12 ГБ или RX 7800 XT 16 ГБ', query: 'RTX 4070', used: 44000, fresh: 59000 },
+      ssd: { name: 'M.2 NVMe SSD 1 ТБ PCIe 4.0', query: 'SSD M2 NVMe 1tb PCIe 4.0', used: 5000, fresh: 8000 },
+      psu: { name: '750W 80+ Gold (DeepCool / Montech / Chieftec)', query: 'блок питания 750w gold', used: 5500, fresh: 8800 },
+      pcCase: { name: 'Просторный корпус ATX + кулер 4-5 трубок', query: 'корпус пк atx', used: 3500, fresh: 6500 }
+    }
+  },
+  {
+    level: 'Предтоп 2K / 4K Ультра (Максимальный FPS)',
+    parts: {
+      cpu: { name: 'AMD Ryzen 7 7700 (AM5, 8 ядер / 16 потоков)', query: 'Ryzen 7 7700', used: 18500, fresh: 23500 },
+      mobo: { name: 'B650 ATX (усиленный VRM, радиаторы M.2)', query: 'материнская плата B650 ATX', used: 12000, fresh: 16500 },
+      ram: { name: '32 ГБ DDR5 (2x16 ГБ 6000 МГц CL30)', query: 'DDR5 32gb 6000', used: 8500, fresh: 11800 },
+      gpu: { name: 'RTX 4070 Super / RTX 4070 Ti 12 ГБ', query: 'RTX 4070 Super', used: 55000, fresh: 72000 },
+      let html =
+'' + bestTier.level + '' +
+'' +
+'Итого: ' + fmt(bestTotal) + '' +
+'Остаток: ' + fmt(leftOver) + '' +
+'';
+CATS.forEach(c => {
+const item = bestTier.parts[c.key];
+const st = cond[c.key];
+const pr = getPrice(item, st);
+const link = getSearchUrl(item.query, st);
+const shopLabel = st === 'used' ? 'Авито Смоленск →' : 'Смотреть новое →';
+html +=
+'' +
+'' +
+'' + c.title + '' +
+'' +
+'Б/У' +
+'Новое' +
+'' +
+'' +
+'' + item.name + '' +
+'' +
+'~ ' + fmt(pr) + '' +
+'' + shopLabel + '' +
+'' +
+'';
+});
+if (withMon && bestMon) {
+const st = cond.mon;
+const pr = getPrice(bestMon, st);
+const link = getSearchUrl(bestMon.query, st);
+const shopLabel = st === 'used' ? 'Авито Смоленск →' : 'Смотреть новое →';
+html +=
+'' +
+'' +
+'Монитор 144+ Гц' +
+'' +
+'Б/У' +
+'Новое' +
+'' +
+'' +
+'' + bestMon.name + '' +
+'' +
+'~ ' + fmt(pr) + '' +
+'' + shopLabel + '' +
+'' +
+'';
+}
+card.innerHTML = html;
+}
+render();
