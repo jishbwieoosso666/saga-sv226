@@ -1,47 +1,85 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Расписание СВ-2-26</title>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 14px; background: #f2f4f8; color: #1a1a1a; }
+    body { font-family: sans-serif; margin: 0; padding: 14px; background: #f2f4f8; color: #111; }
     .top { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    button { background: #1e62d0; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; }
+    button { background: #1e62d0; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; }
     button.sec { background: #e2e8f0; color: #1e293b; }
     button.day { width: 100%; text-align: left; margin-bottom: 6px; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
     button.day.active { border-color: #1e62d0; background: #eff6ff; color: #1d4ed8; }
     .card { background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); line-height: 1.5; font-size: 15px; }
     .status { font-size: 13px; color: #64748b; margin-bottom: 10px; }
-    .para { margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #f1f5f9; }
-    .para:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+    .para { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; }
     .para-title { font-weight: 700; color: #1e62d0; margin-bottom: 4px; }
-    canvas { width: 100%; height: auto; margin-top: 10px; border-radius: 8px; border: 1px solid #cbd5e1; }
-    pre { white-space: pre-wrap; font-family: inherit; margin: 0; }
+    canvas { width: 100%; height: auto; margin-top: 10px; border: 1px solid #cbd5e1; }
   </style>
 </head>
 <body>
 
 <div class="top">
-  <button id="groupBtn" onclick="changeGroup()">СВ-2-26</button>
-  <button class="sec" onclick="loadSite()">Обновить</button>
-  <button class="sec" id="modeBtn" onclick="toggleMode()">Весь PDF</button>
-  <button class="sec" onclick="showBells()">Звонки</button>
+  <button id="groupBtn">СВ-2-26</button>
+  <button class="sec" id="updBtn">Обновить</button>
+  <button class="sec" id="modeBtn">Весь PDF</button>
+  <button class="sec" id="bellBtn">Звонки</button>
 </div>
 
-<div class="status" id="status">Загружаю список с сайта САГА...</div>
+<div class="status" id="status">Загрузка...</div>
 <div id="days"></div>
 <div class="card" id="output">Подключаюсь к сайту академии...</div>
 
 <script>
-const CDN = 'https://unpkg.com';
-const TARGET_SITE = 'https://saga67.ru';
+const H = 'https://';
+const SAGA = H + 'saga67.ru';
+const SITE_URL = SAGA + '/studentu/raspisanie-zanyatiy/';
+const CDN = H + 'https://cloudflare.com';
+
 let currentGroup = localStorage.getItem('saga_group') || 'СВ-2-26';
 let showFull = false;
 let currentPdfUrl = '';
 let currentTitle = '';
 
-document.getElementById('groupBtn').innerText = currentGroup;
+document.getElementById('groupBtn').textContent = currentGroup;
+
+document.getElementById('groupBtn').onclick = () => {
+  const g = prompt('Введи группу:', currentGroup);
+  if (g && g.trim()) {
+    currentGroup = g.trim().toUpperCase();
+    localStorage.setItem('saga_group', currentGroup);
+    document.getElementById('groupBtn').textContent = currentGroup;
+    if (currentPdfUrl) openSchedule(currentPdfUrl, currentTitle);
+  }
+};
+
+document.getElementById('updBtn').onclick = () => loadSite();
+
+document.getElementById('modeBtn').onclick = () => {
+  showFull = !showFull;
+  document.getElementById('modeBtn').textContent = showFull ? ('Только ' + currentGroup) : 'Весь PDF';
+  if (currentPdfUrl) openSchedule(currentPdfUrl, currentTitle);
+};
+
+document.getElementById('bellBtn').onclick = () => {
+  document.getElementById('output').innerHTML =
+    '<b>РАСПИСАНИЕ ЗВОНКОВ</b><br><br>' +
+    '<b>Понедельник (1 / 2 смена):</b><br>' +
+    '1 пара: 8:30–9:40 / 14:30–15:40<br>' +
+    'Разговоры о важном: 9:45–10:30<br>' +
+    '2 пара: 10:35–11:45 / 15:45–16:55<br>' +
+    '3 пара: 12:00–13:10 / 17:05–18:15<br>' +
+    '4 пара: 13:15–14:25 / 18:20–19:30<br><br>' +
+    '<b>Вт – Пт (1 / 2 смена):</b><br>' +
+    '1 пара: 8:30–9:40 / 14:00–15:10<br>' +
+    '2 пара: 9:45–10:55 / 15:15–16:25<br>' +
+    '3 пара: 11:00–12:10 / 16:35–17:45<br>' +
+    '4 пара: 12:40–13:50 / 17:50–19:00<br><br>' +
+    '<b>Суббота:</b><br>' +
+    '1 пара: 8:30–9:40 | 2 пара: 9:55–11:05<br>' +
+    '3 пара: 11:15–12:25 | 4 пара: 12:35–13:45';
+};
 
 function loadPdfLib() {
   return new Promise((resolve, reject) => {
@@ -57,78 +95,64 @@ function loadPdfLib() {
   });
 }
 
-function changeGroup() {
-  const g = prompt('Введи название группы (например, СВ-2-26):', currentGroup);
-  if (g && g.trim()) {
-    currentGroup = g.trim().toUpperCase();
-    localStorage.setItem('saga_group', currentGroup);
-    document.getElementById('groupBtn').innerText = currentGroup;
-    if (currentPdfUrl) openSchedule(currentPdfUrl, currentTitle);
-  }
-}
-
-function toggleMode() {
-  showFull = !showFull;
-  document.getElementById('modeBtn').innerText = showFull ? ('Только ' + currentGroup) : 'Весь PDF';
-  if (currentPdfUrl) openSchedule(currentPdfUrl, currentTitle);
-}
-
 async function fetchFast(url) {
-  const proxies = [
-    'https://codetabs.com' + encodeURIComponent(url),
-    'https://corsproxy.io?' + encodeURIComponent(url),
-    'https://allorigins.win' + encodeURIComponent(url)
+  const list = [
+    H + 'https://codetabs.com' + encodeURIComponent(url),
+    H + 'api.allorigins.win/raw?url=' + encodeURIComponent(url),
+    H + 'corsproxy.io/?' + encodeURIComponent(url)
   ];
-  for (const p of proxies) {
+  for (const p of list) {
     try {
-      const ctrl = new AbortController();
-      const t = setTimeout(() => ctrl.abort(), 8000);
-      const res = await fetch(p, { signal: ctrl.signal });
+      const c = new AbortController();
+      const t = setTimeout(() => c.abort(), 8000);
+      const r = await fetch(p, { signal: c.signal });
       clearTimeout(t);
-      if (res.ok) return res;
+      if (r.ok) return r;
     } catch (e) {}
   }
-  throw new Error('Не удалось связаться с сайтом САГА');
+  throw new Error('Сайт САГА не отвечает');
 }
 
 async function loadSite() {
-  const status = document.getElementById('status');
-  const daysDiv = document.getElementById('days');
-  status.innerText = 'Проверяю свежие файлы на сайте САГА...';
+  const st = document.getElementById('status');
+  const days = document.getElementById('days');
+  const out = document.getElementById('output');
+  st.textContent = 'Проверяю сайт САГА...';
   try {
-    const res = await fetchFast(TARGET_SITE);
+    const res = await fetchFast(SITE_URL);
     const html = await res.text();
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const links = Array.from(doc.querySelectorAll('a[href*=".pdf"]'))
       .map(a => {
         const href = a.getAttribute('href');
-        const fullUrl = href.startsWith('http') ? href : ('https://saga67.ru' + href);
+        const full = href.startsWith('http') ? href : (SAGA + href);
         const title = a.textContent.replace(/\s+/g, ' ').replace('2026-2027 учебного года', '').trim();
-        return { title, url: fullUrl };
+        return { title, url: full };
       })
       .filter(x => x.title.toLowerCase().includes('расписание занятий на'));
 
-    daysDiv.innerHTML = '';
+    days.innerHTML = '';
     if (!links.length) {
-      status.innerText = 'Файлы расписания не найдены.';
+      st.textContent = 'Файлы не найдены';
+      out.textContent = 'На странице САГА пока нет PDF-файлов.';
       return;
     }
-
-    status.innerText = 'Найдено дней: ' + links.length;
+    st.textContent = 'Доступно дней: ' + links.length;
     links.forEach((item, idx) => {
       const btn = document.createElement('button');
       btn.className = 'day' + (idx === 0 ? ' active' : '');
-      btn.innerText = item.title;
+      btn.textContent = item.title;
       btn.onclick = () => {
         document.querySelectorAll('.day').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
         openSchedule(item.url, item.title);
       };
-      daysDiv.appendChild(btn);
+      days.appendChild(btn);
       if (idx === 0) openSchedule(item.url, item.title);
     });
   } catch (err) {
-    status.innerText = 'Ошибка: ' + err.message;
+    st.textContent = 'Ошибка: ' + err.message;
+    out.textContent = 'Не удалось загрузить страницу. Нажми «Обновить».';
   }
 }
 
@@ -136,58 +160,45 @@ async function openSchedule(pdfUrl, title) {
   currentPdfUrl = pdfUrl;
   currentTitle = title;
   const out = document.getElementById('output');
-  out.innerHTML = 'Скачиваю и разбираю PDF...';
-
+  out.textContent = 'Скачиваю и разбираю PDF...';
   try {
-    const pdfjsLib = await loadPdfLib();
+    const lib = await loadPdfLib();
     const res = await fetchFast(pdfUrl);
     const buf = await res.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    const pdf = await lib.getDocument({ data: buf }).promise;
 
     if (showFull) {
       out.innerHTML = '<b>' + title + '</b><br>';
       for (let p = 1; p <= pdf.numPages; p++) {
         const page = await pdf.getPage(p);
-        const viewport = page.getViewport({ scale: 1.8 });
+        const vp = page.getViewport({ scale: 1.8 });
         const canvas = document.createElement('canvas');
-        canvas.height = viewport.height;
-        canvas.width = viewport.width;
-        await page.render({ canvasContext: canvas.getContext('2d'), viewport }).promise;
+        canvas.height = vp.height;
+        canvas.width = vp.width;
+        await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
         out.appendChild(canvas);
       }
       return;
     }
 
-    const groupRegex = /^[А-ЯЁA-Z]{1,4}-\d{1,2}-\d{2}$/;
+    const groupRx = /^[А-ЯЁA-Z]{1,4}-\d{1,2}-\d{2}$/;
     for (let p = 1; p <= pdf.numPages; p++) {
       const page = await pdf.getPage(p);
       const content = await page.getTextContent();
-      const words = content.items
-        .filter(it => it.str && it.str.trim())
-        .map(it => ({
-          text: it.str.trim(),
-          x: it.transform[4],
-          y: it.transform[5],
-          w: it.width || 30
-        }));
-
+      const words = content.items.filter(it => it.str && it.str.trim()).map(it => ({
+        text: it.str.trim(), x: it.transform[4], y: it.transform[5], w: it.width || 30
+      }));
       const target = words.find(w => w.text.toUpperCase() === currentGroup);
       if (!target) continue;
 
-      const headers = words
-        .filter(w => groupRegex.test(w.text.toUpperCase()) && Math.abs(w.y - target.y) < 15)
-        .sort((a, b) => a.x - b.x);
-
+      const headers = words.filter(w => groupRx.test(w.text.toUpperCase()) && Math.abs(w.y - target.y) < 15).sort((a, b) => a.x - b.x);
       const idx = headers.findIndex(w => w.text.toUpperCase() === currentGroup);
-      const leftBound = idx > 0 ? (headers[idx - 1].x + headers[idx - 1].w + target.x) / 2 : target.x - 45;
-      const rightBound = (idx >= 0 && idx < headers.length - 1) ? (target.x + target.w + headers[idx + 1].x) / 2 : target.x + target.w + 65;
+      const leftB = idx > 0 ? (headers[idx - 1].x + headers[idx - 1].w + target.x) / 2 : target.x - 45;
+      const rightB = (idx >= 0 && idx < headers.length - 1) ? (target.x + target.w + headers[idx + 1].x) / 2 : target.x + target.w + 65;
 
-      const colWords = words
-        .filter(w => w.y < target.y - 5 && (w.x + w.w / 2) >= leftBound && (w.x + w.w / 2) <= rightBound)
+      const colWords = words.filter(w => w.y < target.y - 5 && (w.x + w.w / 2) >= leftB && (w.x + w.w / 2) <= rightB)
         .sort((a, b) => (Math.abs(b.y - a.y) > 5 ? b.y - a.y : a.x - b.x));
-
-      const timeWords = words
-        .filter(w => w.y < target.y - 5 && w.x < 130)
+      const timeWords = words.filter(w => w.y < target.y - 5 && w.x < 130)
         .sort((a, b) => (Math.abs(b.y - a.y) > 5 ? b.y - a.y : a.x - b.x));
 
       const paras = [];
@@ -204,46 +215,23 @@ async function openSchedule(pdfUrl, title) {
         for (let i = 0; i < paras.length; i++) {
           const topY = paras[i].y + 12;
           const botY = (i + 1 < paras.length) ? paras[i + 1].y + 10 : -9999;
-          const line = colWords
-            .filter(w => w.y <= topY && w.y > botY && !/ДИРЕКТОР|СОСТАВИЛ/i.test(w.text))
-            .map(w => w.text)
-            .join(' ');
+          const line = colWords.filter(w => w.y <= topY && w.y > botY && !/ДИРЕКТОР|СОСТАВИЛ/i.test(w.text)).map(w => w.text).join(' ');
           html += '<div class="para"><div class="para-title">' + paras[i].label + '</div><div>' + (line || '— нет пары —') + '</div></div>';
         }
       } else {
         const all = colWords.filter(w => !/ДИРЕКТОР|СОСТАВИЛ/i.test(w.text)).map(w => w.text).join(' ');
-        html += '<div>' + (all || 'Занятий в колонке не найдено.') + '</div>';
+        html += '<div>' + (all || 'Занятий не найдено.') + '</div>';
       }
       out.innerHTML = html;
       return;
     }
-
-    out.innerHTML = 'Группа <b>' + currentGroup + '</b> не найдена в этом файле.<br><br>Нажми кнопку <b>«Весь PDF»</b> вверху, чтобы посмотреть полную таблицу.';
+    out.innerHTML = 'Группа <b>' + currentGroup + '</b> не найдена. Нажми <b>«Весь PDF»</b>.';
   } catch (e) {
     out.innerHTML = 'Не удалось разобрать PDF автоматически. Нажми <b>«Весь PDF»</b> или открой <a href="' + pdfUrl + '" target="_blank">файл напрямую</a>.';
   }
 }
 
-function showBells() {
-  document.getElementById('output').innerHTML = `<pre><b>РАСПИСАНИЕ ЗВОНКОВ</b>
-
-<b>Понедельник (1 / 2 смена):</b>
-1 пара: 8:30–9:40 / 14:30–15:40
-Разговоры о важном: 9:45–10:30
-2 пара: 10:35–11:45 / 15:45–16:55
-3 пара: 12:00–13:10 / 17:05–18:15
-4 пара: 13:15–14:25 / 18:20–19:30
-
-<b>Вторник – Пятница (1 / 2 смена):</b>
-1 пара: 8:30–9:40 / 14:00–15:10
-2 пара: 9:45–10:55 / 15:15–16:25
-3 пара: 11:00–12:10 / 16:35–17:45
-4 пара: 12:40–13:50 / 17:50–19:00
-
-<b>Суббота:</b>
-1 пара: 8:30–9:40
-2 пара: 9:55–11:05
-3 пара: 11:15–12:25
-4 пара: 12:35–13:45`;
-}
 loadSite();
+</script>
+</body>
+</html>
