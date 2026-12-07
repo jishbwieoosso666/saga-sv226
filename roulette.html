@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Рулетка на вечер</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; padding: 16px; background: #0f172a; color: #f8fafc; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+    .tab { flex: 1; padding: 10px; border-radius: 12px; border: none; background: #1e293b; color: #94a3b8; font-weight: 700; font-size: 15px; cursor: pointer; }
+    .tab.active { background: #3b82f6; color: #fff; }
+    .wheel-box { position: relative; width: 280px; height: 280px; margin: 10px auto 16px; }
+    canvas { width: 280px; height: 280px; border-radius: 50%; box-shadow: 0 0 25px rgba(59,130,246,0.35); transition: transform 4s cubic-bezier(0.15, 0.85, 0.15, 1); }
+    .pointer { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-top: 24px solid #facc15; z-index: 5; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5)); }
+    .spin-btn { width: 100%; padding: 14px; border-radius: 14px; border: none; background: linear-gradient(135deg, #2563eb, #7c3aed); color: #fff; font-size: 17px; font-weight: 800; letter-spacing: 0.5px; cursor: pointer; margin-bottom: 14px; }
+    .spin-btn:disabled { opacity: 0.5; }
+    .result { text-align: center; background: #1e293b; padding: 14px; border-radius: 14px; margin-bottom: 14px; border: 1px solid #334155; display: none; }
+    .result-title { font-size: 18px; font-weight: 800; color: #facc15; margin-bottom: 10px; }
+    .done-btn { background: #10b981; color: #fff; border: none; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .add-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    input { flex: 1; padding: 12px; border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 15px; outline: none; }
+    .add-btn { padding: 0 18px; border-radius: 12px; border: none; background: #3b82f6; color: #fff; font-size: 22px; font-weight: 700; cursor: pointer; }
+    .list { display: flex; flex-direction: column; gap: 8px; }
+    .item { display: flex; justify-content: space-between; align-items: center; background: #1e293b; padding: 11px 14px; border-radius: 12px; font-size: 15px; }
+    .del-btn { background: none; border: none; color: #ef4444; font-size: 18px; font-weight: 700; cursor: pointer; padding: 0 4px; }
+    .empty { text-align: center; color: #64748b; padding: 20px; font-size: 14px; }
+  </style>
+</head>
+<body>
+
+<div class="tabs">
+  <button class="tab active" id="tabMovies" onclick="switchCat('movies')">🎬 Фильмы / Сериалы</button>
+  <button class="tab" id="tabGames" onclick="switchCat('games')">🎮 Игры</button>
+</div>
+
+<div class="wheel-box">
+  <div class="pointer"></div>
+  <canvas id="wheel" width="560" height="560"></canvas>
+</div>
+
+<button class="spin-btn" id="spinBtn" onclick="spin()">КРУТИТЬ РУЛЕТКУ</button>
+
+<div class="result" id="resultBox">
+  <div style="font-size:12px;color:#94a3b8;margin-bottom:4px;">СЕГОДНЯ НА ВЕЧЕР:</div>
+  <div class="result-title" id="winnerText"></div>
+  <button class="done-btn" onclick="removeWinner()">✓ Просмотрено / Пройдено (убрать)</button>
+</div>
+
+<div class="add-row">
+  <input id="newInput" type="text" placeholder="Добавить название..." onkeydown="if(event.key==='Enter') addItem()">
+  <button class="add-btn" onclick="addItem()">+</button>
+</div>
+
+<div class="list" id="listBox"></div>
+
+<script>
+const COLORS = ['#2563eb', '#7c3aed', '#db2777', '#059669', '#d97706', '#0891b2', '#4f46e5', '#be185d'];
+let cat = 'movies';
+let data = JSON.parse(localStorage.getItem('evening_roulette')) || {
+  movies: ['Интерстеллар', 'Джентльмены', 'Начало', 'Во все тяжкие'],
+  games: ['Cyberpunk 2077', 'Ведьмак 3', 'Red Dead Redemption 2']
+};
+let angle = 0;
+let spinning = false;
+let currentWinnerIdx = -1;
+
+function save() {
+  localStorage.setItem('evening_roulette', JSON.stringify(data));
+}
+
+function switchCat(c) {
+  if (spinning) return;
+  cat = c;
+  document.getElementById('tabMovies').classList.toggle('active', c === 'movies');
+  document.getElementById('tabGames').classList.toggle('active', c === 'games');
+  document.getElementById('resultBox').style.display = 'none';
+  render();
+}
+
+function addItem() {
+  const inp = document.getElementById('newInput');
+  const val = inp.value.trim();
+  if (!val) return;
+  data[cat].push(val);
+  inp.value = '';
+  save();
+  render();
+}
+
+function delItem(i) {
+  if (spinning) return;
+  data[cat].splice(i, 1);
+  save();
+  render();
+}
+
+function removeWinner() {
+  if (currentWinnerIdx >= 0) {
+    data[cat].splice(currentWinnerIdx, 1);
+    currentWinnerIdx = -1;
+    save();
+    document.getElementById('resultBox').style.display = 'none';
+    render();
+  }
+}
+
+function render() {
+  const items = data[cat];
+  const listBox = document.getElementById('listBox');
+  listBox.innerHTML = '';
+
+  if (!items.length) {
+    listBox.innerHTML = '<div class="empty">Список пуст. Добавь пару вариантов выше!</div>';
+  } else {
+    items.forEach((txt, i) => {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = '<span>' + txt + '</span><button class="del-btn" onclick="delItem(' + i + ')">✕</button>';
+      listBox.appendChild(div);
+    });
+  }
+
+  document.getElementById('spinBtn').disabled = items.length < 2;
+  drawWheel();
+}
+
+function drawWheel() {
+  const canvas = document.getElementById('wheel');
+  const ctx = canvas.getContext('2d');
+  const items = data[cat].length ? data[cat] : ['Добавь варианты'];
+  const n = items.length;
+  const arc = (2 * Math.PI) / n;
+
+  ctx.clearRect(0, 0, 560, 560);
+  for (let i = 0; i < n; i++) {
+    const start = i * arc - Math.PI / 2;
+    ctx.beginPath();
+    ctx.moveTo(280, 280);
+    ctx.arc(280, 280, 275, start, start + arc);
+    ctx.fillStyle = data[cat].length ? COLORS[i % COLORS.length] : '#334155';
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#0f172a';
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(280, 280);
+    ctx.rotate(start + arc / 2);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 22px sans-serif';
+    const label = items[i].length > 18 ? items[i].slice(0, 17) + '…' : items[i];
+    ctx.fillText(label, 250, 8);
+    ctx.restore();
+  }
+}
+
+function spin() {
+  const items = data[cat];
+  if (spinning || items.length < 2) return;
+  spinning = true;
+  document.getElementById('resultBox').style.display = 'none';
+
+  const winIdx = Math.floor(Math.random() * items.length);
+  const segDeg = 360 / items.length;
+  const targetDeg = 360 - (winIdx * segDeg + segDeg / 2);
+  const extraSpins = 360 * (5 + Math.floor(Math.random() * 3));
+  angle = angle - (angle % 360) + extraSpins + targetDeg;
+
+  const canvas = document.getElementById('wheel');
+  canvas.style.transform = 'rotate(' + angle + 'deg)';
+
+  setTimeout(() => {
+    spinning = false;
+    currentWinnerIdx = winIdx;
+    document.getElementById('winnerText').textContent = items[winIdx];
+    document.getElementById('resultBox').style.display = 'block';
+  }, 4100);
+}
+
+render();
+</script>
+</body>
+</html>
