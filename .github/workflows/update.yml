@@ -1,1 +1,129 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Расписание СВ-2-26</title>
+  <style>
+    body { font-family: sans-serif; margin: 0; padding: 14px; background: #f2f4f8; color: #111; }
+    .top { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+    button { background: #1e62d0; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 600; }
+    button.sec { background: #e2e8f0; color: #1e293b; }
+    button.day { width: 100%; text-align: left; margin-bottom: 6px; background: #fff; color: #0f172a; border: 1px solid #cbd5e1; }
+    button.day.active { border-color: #1e62d0; background: #eff6ff; color: #1d4ed8; }
+    .card { background: #fff; padding: 16px; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); line-height: 1.5; font-size: 15px; }
+    .status { font-size: 13px; color: #64748b; margin-bottom: 10px; }
+    .para { margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #f1f5f9; }
+    .para-title { font-weight: 700; color: #1e62d0; margin-bottom: 4px; }
+    a.pdf-link { display: inline-block; margin-top: 12px; color: #1e62d0; font-weight: 600; text-decoration: none; }
+  </style>
+</head>
+<body>
 
+<div class="top">
+  <button id="groupBtn">СВ-2-26</button>
+  <button class="sec" id="updBtn">Обновить</button>
+  <button class="sec" id="bellBtn">Звонки</button>
+</div>
+
+<div class="status" id="status">Загрузка...</div>
+<div id="days"></div>
+<div class="card" id="output">Загружаю расписание...</div>
+
+<script>
+let currentGroup = localStorage.getItem('saga_group') || 'СВ-2-26';
+let allDays = [];
+let activeIdx = 0;
+
+document.getElementById('groupBtn').textContent = currentGroup;
+
+document.getElementById('groupBtn').onclick = () => {
+  const g = prompt('Введи группу (например, СВ-2-26):', currentGroup);
+  if (g && g.trim()) {
+    currentGroup = g.trim().toUpperCase();
+    localStorage.setItem('saga_group', currentGroup);
+    document.getElementById('groupBtn').textContent = currentGroup;
+    renderDay(activeIdx);
+  }
+};
+
+document.getElementById('updBtn').onclick = () => loadData();
+
+document.getElementById('bellBtn').onclick = () => {
+  document.getElementById('output').innerHTML =
+    '<b>РАСПИСАНИЕ ЗВОНКОВ</b><br><br>' +
+    '<b>Понедельник (1 / 2 смена):</b><br>' +
+    '1 пара: 8:30–9:40 / 14:30–15:40<br>' +
+    'Разговоры о важном: 9:45–10:30<br>' +
+    '2 пара: 10:35–11:45 / 15:45–16:55<br>' +
+    '3 пара: 12:00–13:10 / 17:05–18:15<br>' +
+    '4 пара: 13:15–14:25 / 18:20–19:30<br><br>' +
+    '<b>Вт – Пт (1 / 2 смена):</b><br>' +
+    '1 пара: 8:30–9:40 / 14:00–15:10<br>' +
+    '2 пара: 9:45–10:55 / 15:15–16:25<br>' +
+    '3 пара: 11:00–12:10 / 16:35–17:45<br>' +
+    '4 пара: 12:40–13:50 / 17:50–19:00<br><br>' +
+    '<b>Суббота:</b><br>' +
+    '1 пара: 8:30–9:40 | 2 пара: 9:55–11:05<br>' +
+    '3 пара: 11:15–12:25 | 4 пара: 12:35–13:45';
+};
+
+async function loadData() {
+  const st = document.getElementById('status');
+  const daysDiv = document.getElementById('days');
+  st.textContent = 'Обновляю...';
+  try {
+    const res = await fetch('schedule.json?t=' + Date.now());
+    if (!res.ok) throw new Error('Файл расписания ещё готовится (подожди 1 минуту)');
+    const data = await res.json();
+    allDays = data.days || [];
+    daysDiv.innerHTML = '';
+
+    if (!allDays.length) {
+      st.textContent = 'На сайте САГА пока нет файлов';
+      return;
+    }
+
+    st.textContent = 'Доступно дней: ' + allDays.length;
+    allDays.forEach((d, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'day' + (i === 0 ? ' active' : '');
+      btn.textContent = d.title;
+      btn.onclick = () => {
+        document.querySelectorAll('.day').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderDay(i);
+      };
+      daysDiv.appendChild(btn);
+    });
+    renderDay(0);
+  } catch (e) {
+    st.textContent = e.message;
+  }
+}
+
+function renderDay(idx) {
+  activeIdx = idx;
+  const out = document.getElementById('output');
+  const day = allDays[idx];
+  if (!day) return;
+
+  const blocks = day.groups ? day.groups[currentGroup] : null;
+  let html = '<div style="font-weight:700;font-size:17px;margin-bottom:8px;">Группа ' + currentGroup + '</div>';
+
+  if (blocks && blocks.length) {
+    blocks.forEach(b => {
+      html += '<div class="para"><div class="para-title">' + b.para + '</div><div>' + b.text + '</div></div>';
+    });
+  } else {
+    html += '<div>Для группы <b>' + currentGroup + '</b> занятий не найдено (возможно, практика или выходной).</div>';
+  }
+
+  html += '<a class="pdf-link" href="' + day.pdf + '" target="_blank">Открыть полный PDF-файл →</a>';
+  out.innerHTML = html;
+}
+
+loadData();
+</script>
+</body>
+</html>
