@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PyMuPDF
         run: pip install pymupdf
-      - name: Parse and Build Two-Column HTML
+      - name: Parse and Build Compact HTML
         run: |
           python3 - << 'EOF'
           import urllib.request, re, json, os, fitz
@@ -62,25 +62,27 @@ jobs:
                               left_b = (row_headers[i-1][2] + h[0]) / 2 if i > 0 else h[0] - 40
                               right_b = (h[2] + row_headers[i+1][0]) / 2 if i < len(row_headers)-1 else h[2] + 60
                               col_w = [w for w in words if w[1] > y_top + 2 and left_b <= (w[0]+w[2])/2 <= right_b]
-                              col_w.sort(key=lambda w: (round(w[1]/6), w[0]))
+                              col_w.sort(key=lambda w: (round(w[1]/5), w[0]))
                               time_w = [w for w in words if w[1] > y_top + 2 and w[0] < 130]
-                              time_w.sort(key=lambda w: (round(w[1]/6), w[0]))
+                              time_w.sort(key=lambda w: (round(w[1]/5), w[0]))
 
                               paras = []
                               for ti, tw in enumerate(time_w):
                                   if tw[4] in ('1','2','3','4') and ti+1 < len(time_w) and time_w[ti+1][4].lower().startswith('пар'):
-                                      t_str = ' '.join(x[4] for x in time_w if abs(x[1]-tw[1]) < 18 and re.search(r'\d+[.:]\d+', x[4]))
+                                      times = [x[4] for x in time_w if abs(x[1]-tw[1]) < 16 and re.search(r'\d+[.:]\d+', x[4])]
+                                      t_str = times[-1] if times else ""
                                       paras.append((tw[1], f"{tw[4]} пара ({t_str})" if t_str else f"{tw[4]} пара"))
 
                               res_blocks = []
                               if paras:
                                   for pi, (py, plabel) in enumerate(paras):
-                                      end_y = paras[pi+1][0] - 8 if pi+1 < len(paras) else 99999
-                                      txt = ' '.join(w[4] for w in col_w if py - 10 <= w[1] < end_y and not re.search(r'ДИРЕКТОР|СОСТАВИЛ', w[4], re.I))
+                                      start_y = py - 26 if pi > 0 else y_top + 2
+                                      end_y = paras[pi+1][0] - 26 if pi+1 < len(paras) else 99999
+                                      txt = ' '.join(w[4] for w in col_w if start_y <= w[1] < end_y and not re.search(r'ДИРЕКТОР|СОСТАВИЛ|Замена|Подстановка', w[4], re.I))
                                       if txt.strip():
                                           res_blocks.append({"para": plabel, "text": txt.strip()})
                               else:
-                                  txt = ' '.join(w[4] for w in col_w if not re.search(r'ДИРЕКТОР|СОСТАВИЛ', w[4], re.I))
+                                  txt = ' '.join(w[4] for w in col_w if not re.search(r'ДИРЕКТОР|СОСТАВИЛ|Замена|Подстановка', w[4], re.I))
                                   if txt.strip():
                                       res_blocks.append({"para": "Занятия", "text": txt.strip()})
                               if res_blocks:
@@ -107,24 +109,27 @@ jobs:
                   else:
                       cols_html += "<div class='p-txt'>Нет занятий</div>"
                   cols_html += "</div>"
-                  pdf_links += f"<a class='pdf-btn' href='{d['pdf']}'>PDF ({short_title.split()[0]} {short_title.split()[1]})</a>"
+                  parts = short_title.split()
+                  lbl = f"{parts[0]} {parts[1]}" if len(parts) > 1 else short_title
+                  pdf_links += f"<a class='pdf-btn' href='{d['pdf']}'>PDF ({lbl})</a>"
 
           page = f"""<!DOCTYPE html>
           <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+          <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
           <title>Расписание СВ-2-26</title>
           <style>
           *{{box-sizing:border-box}}
-          body{{font-family:sans-serif;margin:0;padding:6px;background:#f2f4f8;color:#111}}
-          .grid{{display:flex;gap:6px;align-items:stretch}}
-          .col{{flex:1;width:50%;background:#fff;padding:8px 9px;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.08)}}
-          .day-hdr{{font-weight:700;font-size:12.5px;color:#1e62d0;margin-bottom:6px;padding-bottom:4px;border-bottom:1px solid #e2e8f0;line-height:1.2}}
-          .para{{margin-bottom:6px;padding-bottom:5px;border-bottom:1px solid #f1f5f9}}
+          body{{font-family:sans-serif;margin:0;padding:4px;background:#f2f4f8;color:#111}}
+          .grid{{display:flex;gap:4px;align-items:stretch}}
+          .col{{flex:1;width:50%;background:#fff;padding:6px 7px;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.08)}}
+          .day-hdr{{font-weight:700;font-size:11.5px;color:#1e62d0;margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid #e2e8f0;line-height:1.15}}
+          .para{{margin-bottom:4px;padding-bottom:3px;border-bottom:1px solid #f1f5f9}}
           .para:last-child{{border:none;margin-bottom:0;padding-bottom:0}}
-          .p-time{{font-weight:700;font-size:11px;color:#64748b;display:block}}
-          .p-txt{{font-size:12px;line-height:1.25;margin-top:1px;word-wrap:break-word}}
-          .footer{{display:flex;justify-content:space-between;align-items:center;margin-top:5px;padding:0 4px;font-size:11px;color:#64748b}}
-          .pdf-btn{{color:#1e62d0;text-decoration:none;font-weight:600;margin-left:8px}}
-          </style></head><body><div class='grid'>{cols_html}</div><div class='footer'><span>Группа СВ-2-26</span><div>{pdf_links}</div></div></body></html>"""
+          .p-time{{font-weight:700;font-size:10px;color:#64748b;display:block;line-height:1.1}}
+          .p-txt{{font-size:11px;line-height:1.18;margin-top:1px;word-wrap:break-word}}
+          .footer{{display:flex;justify-content:space-between;align-items:center;margin-top:3px;padding:0 3px;font-size:10px;color:#64748b}}
+          .pdf-btn{{color:#1e62d0;text-decoration:none;font-weight:600;margin-left:6px}}
+          </style></head><body><div class='grid'>{cols_html}</div><div class='footer'><span>СВ-2-26</span><div>{pdf_links}</div></div></body></html>"""
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(page)
@@ -134,5 +139,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add index.html schedule.json pdfs/
-          git commit -m "Build 2-column schedule" || exit 0
+          git commit -m "Fix row split and compact layout" || exit 0
           git push
