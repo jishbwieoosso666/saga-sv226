@@ -23,7 +23,7 @@ import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
 
-    private val pageUrl = "https://saga67.ru"
+    private val pageUrl = "https://saga67.ru" + "/studentu/raspisanie-zanyatiy/"
     private val defaultGroup = "СВ-2-26"
 
     private lateinit var buttonsContainer: LinearLayout
