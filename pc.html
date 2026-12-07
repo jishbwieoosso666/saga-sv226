@@ -3,214 +3,198 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Сборка ПК • Смоленск</title>
+  <title>Сборка ПК — Смоленск</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; margin: 0; padding: 14px; background: #0f172a; color: #f8fafc; }
-    .card { background: #1e293b; padding: 14px; border-radius: 14px; margin-bottom: 12px; border: 1px solid #334155; }
-    .budget-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-    .budget-val { font-size: 22px; font-weight: 800; color: #38bdf8; }
-    .step-btns { display: flex; gap: 6px; }
-    .step-btn { background: #334155; color: #fff; border: none; padding: 6px 10px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
-    input[type=range] { width: 100%; accent-color: #38bdf8; height: 6px; margin: 8px 0 4px; }
-    .toggle-row { display: flex; justify-content: space-between; align-items: center; padding-top: 10px; margin-top: 10px; border-top: 1px solid #334155; font-size: 14px; font-weight: 600; }
-    .switch { position: relative; width: 46px; height: 26px; }
-    .switch input { opacity: 0; width: 0; height: 0; }
-    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background: #475569; border-radius: 26px; transition: .2s; }
-    .slider:before { position: absolute; content: ""; height: 20px; width: 20px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: .2s; }
-    input:checked + .slider { background: #10b981; }
-    input:checked + .slider:before { transform: translateX(20px); }
-    .summary { display: flex; justify-content: space-between; font-size: 13px; color: #94a3b8; margin-bottom: 10px; }
-    .tier-badge { display: inline-block; background: #1d4ed8; color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 8px; margin-bottom: 10px; }
-    .part { background: #0f172a; padding: 11px 12px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #334155; }
-    .part:last-child { margin-bottom: 0; }
-    .part-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .part-cat { font-size: 12px; color: #94a3b8; font-weight: 700; text-transform: uppercase; }
-    .cond-toggle { display: flex; background: #1e293b; border-radius: 8px; padding: 2px; border: 1px solid #334155; }
-    .cond-btn { border: none; background: none; color: #94a3b8; font-size: 11px; font-weight: 700; padding: 4px 8px; border-radius: 6px; cursor: pointer; }
-    .cond-btn.used.active { background: #d97706; color: #fff; }
-    .cond-btn.new.active { background: #10b981; color: #fff; }
-    .part-name { font-size: 15px; font-weight: 700; color: #f1f5f9; margin-bottom: 6px; }
-    .part-foot { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
-    .part-price { font-weight: 800; color: #38bdf8; }
-    .find-link { color: #a78bfa; text-decoration: none; font-weight: 600; font-size: 12px; }
-    .warn { text-align: center; padding: 20px 10px; color: #fbbf24; font-size: 14px; line-height: 1.4; }
+    body { font-family: sans-serif; margin: 0; padding: 14px; background: #0f172a; color: #f8fafc; }
+    .box { background: #1e293b; padding: 14px; border-radius: 14px; margin-bottom: 12px; border: 1px solid #334155; }
+    .hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .b-val { font-size: 22px; font-weight: 800; color: #38bdf8; }
+    input[type=range] { width: 100%; accent-color: #38bdf8; height: 6px; margin: 8px 0; }
+    .step-btns { display: flex; gap: 6px; margin: 6px 0 10px; }
+    .step-btns button { flex: 1; background: #334155; color: #fff; border: none; padding: 8px 0; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-top: 1px solid #334155; font-size: 14px; }
+    .go-btn { width: 100%; background: #2563eb; color: #fff; border: none; padding: 12px; border-radius: 10px; font-size: 15px; font-weight: 800; margin-top: 8px; cursor: pointer; }
+    .part { background: #1e293b; padding: 12px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #334155; }
+    .part-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .p-cat { font-size: 11px; color: #94a3b8; text-transform: uppercase; font-weight: 700; }
+    .p-name { font-size: 15px; font-weight: 700; margin: 3px 0; color: #fff; }
+    .p-price { font-size: 14px; font-weight: 700; color: #34d399; }
+    .cond-btn { background: #334155; color: #fff; border: none; padding: 7px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .cond-btn.used { background: #7c3aed; }
+    .links { display: flex; gap: 8px; margin-top: 8px; }
+    .s-link { flex: 1; text-align: center; background: #0f172a; color: #38bdf8; text-decoration: none; padding: 7px; border-radius: 8px; font-size: 12px; font-weight: 600; border: 1px solid #334155; }
+    .warn { color: #fbbf24; font-size: 13px; text-align: center; }
   </style>
 </head>
 <body>
 
-<div class="card">
-  <div class="budget-top">
-    <div>
-      <div style="font-size:12px;color:#94a3b8;">Твой бюджет</div>
-      <div class="budget-val" id="budgetText">55 000 ₽</div>
-    </div>
-    <div class="step-btns">
-      <button class="step-btn" onclick="stepBudget(-1000)">-1к</button>
-      <button class="step-btn" onclick="stepBudget(1000)">+1к</button>
-      <button class="step-btn" onclick="stepBudget(5000)">+5к</button>
-    </div>
+<div class="box">
+  <div class="hdr">
+    <span style="font-weight:700;font-size:15px;">Бюджет сборки:</span>
+    <span class="b-val" id="bVal">55 000 ₽</span>
   </div>
-  <input type="range" id="budgetRange" min="0" max="200000" step="1000" value="55000" oninput="onSlide(this.value)">
-
-  <div class="toggle-row">
-    <span>🖥 Включить монитор 144+ Гц в бюджет</span>
-    <label class="switch">
-      <input type="checkbox" id="monCheck" checked onchange="render()">
-      <span class="slider"></span>
-    </label>
+  <input type="range" id="slider" min="0" max="200000" step="1000" value="55000">
+  <div class="step-btns">
+    <button id="m5">-5к</button>
+    <button id="m1">-1к</button>
+    <button id="p1">+1к</button>
+    <button id="p5">+5к</button>
   </div>
+  <div class="row">
+    <span>Включить монитор 144 Гц</span>
+    <input type="checkbox" id="incMon" checked style="width:20px;height:20px;accent-color:#38bdf8;">
+  </div>
+  <div class="row" style="padding-bottom:2px;">
+    <span>Итого по деталям:</span>
+    <b id="spentVal" style="color:#34d399;font-size:16px;">0 ₽</b>
+  </div>
+  <button class="go-btn" id="buildBtn">Подобрать сборку</button>
 </div>
 
-<div class="card" id="resultCard"></div>
+<div id="list"></div>
 
 <script>
 const H = 'https://';
+const AVITO = H + 'www.avito.ru/smolensk?q=';
+const DNS = H + 'www.dns-shop.ru/search/?q=';
 
-const cond = JSON.parse(localStorage.getItem('pc_cond')) || {
-  cpu: 'used',
-  gpu: 'used',
-  mobo: 'used',
-  ram: 'used',
-  ssd: 'used',
-  psu: 'new',
-  pcCase: 'used',
-  mon: 'used'
-};
-
-const CATS = [
-  { key: 'gpu', title: 'Видеокарта' },
-  { key: 'cpu', title: 'Процессор' },
-  { key: 'mobo', title: 'Материнская плата' },
-  { key: 'ram', title: 'Оперативная память' },
-  { key: 'ssd', title: 'SSD накопитель' },
-  { key: 'psu', title: 'Блок питания' },
-  { key: 'pcCase', title: 'Корпус и охлаждение' }
+const DB = [
+  { id: 'cpu', cat: 'Процессор', defUsed: true, share: 0.20, list: [
+    { name: 'Intel Xeon E5-2650 v4 / Ryzen 5 1600', u: 2500, n: 6500 },
+    { name: 'AMD Ryzen 5 3600', u: 5500, n: 8500 },
+    { name: 'AMD Ryzen 5 5600', u: 8500, n: 11500 },
+    { name: 'AMD Ryzen 5 7500F', u: 13500, n: 16500 },
+    { name: 'AMD Ryzen 7 7800X3D', u: 31000, n: 38000 }
+  ]},
+  { id: 'mb', cat: 'Материнская плата', defUsed: true, share: 0.13, list: [
+    { name: 'X99 LGA2011-3 / A320M AM4', u: 3200, n: 5200 },
+    { name: 'B450M (MSI / Gigabyte / ASUS)', u: 4800, n: 7500 },
+    { name: 'B550M Pro-VDH / DS3H (AM4)', u: 6800, n: 10500 },
+    { name: 'B650M DDR5 (AM5)', u: 10500, n: 14500 }
+  ]},
+  { id: 'ram', cat: 'Оперативная память', defUsed: true, share: 0.08, list: [
+    { name: '16 ГБ DDR4 (2x8 ГБ 3200 МГц)', u: 2200, n: 3600 },
+    { name: '32 ГБ DDR4 (2x16 ГБ 3200 МГц)', u: 4200, n: 6500 },
+    { name: '32 ГБ DDR5 (2x16 ГБ 6000 МГц)', u: 8000, n: 11500 }
+  ]},
+  { id: 'gpu', cat: 'Видеокарта', defUsed: true, share: 0.34, list: [
+    { name: 'AMD Radeon RX 580 8GB / GTX 1060 6GB', u: 5500, n: 11000 },
+    { name: 'GTX 1660 Super / RX 5600 XT 6GB', u: 10500, n: 18000 },
+    { name: 'AMD Radeon RX 6600 8GB / RTX 2060 Super', u: 15500, n: 24000 },
+    { name: 'NVIDIA RTX 3060 12GB / RX 6650 XT', u: 21500, n: 31000 },
+    { name: 'NVIDIA RTX 3070 8GB / RX 6700 XT 12GB', u: 26500, n: 39000 },
+    { name: 'NVIDIA RTX 4070 / RX 7700 XT', u: 44000, n: 58000 },
+    { name: 'NVIDIA RTX 4070 Super / RX 7800 XT', u: 54000, n: 69000 }
+  ]},
+  { id: 'ssd', cat: 'SSD накопитель', defUsed: false, share: 0.06, list: [
+    { name: 'SSD 512 ГБ NVMe M.2', u: 2200, n: 3400 },
+    { name: 'SSD 1 ТБ NVMe PCIe 4.0 (Kingston / ADATA)', u: 4200, n: 6200 }
+  ]},
+  { id: 'psu', cat: 'Блок питания', defUsed: false, share: 0.08, list: [
+    { name: '550W–600W 80+ Bronze (DeepCool PF / PK)', u: 2500, n: 4300 },
+    { name: '650W–700W 80+ Bronze (DeepCool PK650D)', u: 3800, n: 5900 },
+    { name: '750W 80+ Gold (DeepCool DQ / Montech)', u: 5500, n: 8500 }
+  ]},
+  { id: 'case', cat: 'Корпус + Кулер', defUsed: true, share: 0.05, list: [
+    { name: 'Продуваемый ATX/mATX корпус + башня', u: 2200, n: 4200 },
+    { name: 'Корпус с сеткой и вертушками + башня', u: 3500, n: 5800 }
+  ]},
+  { id: 'mon', cat: 'Монитор 144+ Гц', defUsed: true, share: 0.16, list: [
+    { name: '24" FullHD IPS 144–165 Гц (AOC / Acer)', u: 7500, n: 11500 },
+    { name: '24–27" FullHD IPS 165–180 Гц', u: 9500, n: 14500 },
+    { name: '27" 2K QHD IPS 165–180 Гц', u: 15000, n: 22000 }
+  ]}
 ];
 
-const MONITORS = [
-  { name: '24" IPS 144-165 Гц FullHD (MSI / AOC / Acer)', query: 'монитор 144 гц ips 24', used: 8500, fresh: 13500 },
-  { name: '24" IPS 165-180 Гц FullHD (ASUS TUF / Gigabyte)', query: 'монитор 165 гц ips 24', used: 10500, fresh: 16000 },
-  { name: '27" IPS 165-180 Гц 2K QHD (Redmi / Titan Army)', query: 'монитор 27 2k 165 гц ips', used: 14500, fresh: 21000 }
-];
+let usedMap = JSON.parse(localStorage.getItem('pc_used_map')) || {};
+DB.forEach(p => { if (usedMap[p.id] === undefined) usedMap[p.id] = p.defUsed; });
 
-const TIERS = [
-  {
-    level: 'Базовый старт (CS2, Dota 2, GTA V на высоких)',
-    parts: {
-      cpu: { name: 'AMD Ryzen 5 2600 (6 ядер / 12 потоков)', query: 'Ryzen 5 2600', used: 3200, fresh: 5800 },
-      mobo: { name: 'B450 AM4 (MSI / Gigabyte / ASUS)', query: 'материнская плата B450 AM4', used: 4000, fresh: 6500 },
-      ram: { name: '16 ГБ DDR4 (2x8 ГБ 3200 МГц)', query: 'DDR4 16gb 3200', used: 2400, fresh: 3800 },
-      gpu: { name: 'GTX 1060 6 ГБ или RX 580 8 ГБ', query: 'GTX 1060 6gb', used: 6500, fresh: 13500 },
-      ssd: { name: 'SSD 512 ГБ SATA / NVMe', query: 'SSD 512gb', used: 2200, fresh: 3600 },
-      psu: { name: 'DeepCool PF500 500W (80+)', query: 'блок питания 500w', used: 2000, fresh: 3700 },
-      pcCase: { name: 'Продуваемый корпус ATX + кулер 3 трубки', query: 'корпус пк atx', used: 1800, fresh: 3500 }
-    }
-  },
-  {
-    level: 'Народный 1080p (все новинки на средне-высоких)',
-    parts: {
-      cpu: { name: 'AMD Ryzen 5 3600 (6 ядер / 12 потоков)', query: 'Ryzen 5 3600', used: 5000, fresh: 7500 },
-      mobo: { name: 'B450 / B550 AM4 с радиатором VRM', query: 'материнская плата B450 AM4', used: 4500, fresh: 7500 },
-      ram: { name: '16 ГБ DDR4 (2x8 ГБ 3200 МГц)', query: 'DDR4 16gb 3200', used: 2500, fresh: 3900 },
-      gpu: { name: 'GTX 1660 Super 6 ГБ или RX 6600 8 ГБ', query: 'RX 6600 8gb', used: 13500, fresh: 23500 },
-      ssd: { name: 'M.2 NVMe SSD 512 ГБ', query: 'SSD M2 NVMe 512gb', used: 2500, fresh: 4000 },
-      psu: { name: 'DeepCool PK550D / Montech 550W Bronze', query: 'блок питания 550w bronze', used: 2600, fresh: 4600 },
-      pcCase: { name: 'Корпус с сеткой спереди + башня ID-Cooling', query: 'корпус пк продуваемый', used: 2200, fresh: 4200 }
-    }
-  },
-  {
-    level: 'Оптимальный FullHD (Ультра настройки + DLSS)',
-    parts: {
-      cpu: { name: 'AMD Ryzen 5 5600 (6 ядер / 12 потоков)', query: 'Ryzen 5 5600', used: 7800, fresh: 10500 },
-      mobo: { name: 'B550M AM4 (MSI Pro / Gigabyte DS3H)', query: 'материнская плата B550M', used: 6200, fresh: 9200 },
-      ram: { name: '16 ГБ DDR4 (2x8 ГБ 3600 МГц)', query: 'DDR4 16gb 3600', used: 2800, fresh: 4300 },
-      gpu: { name: 'RTX 3060 12 ГБ или RX 6600 XT 8 ГБ', query: 'RTX 3060 12gb', used: 19500, fresh: 30500 },
-      ssd: { name: 'M.2 NVMe SSD 1 ТБ (PCIe 3.0/4.0)', query: 'SSD M2 NVMe 1tb', used: 4200, fresh: 6500 },
-      psu: { name: 'DeepCool PK600D / XPG Pylon 650W Bronze', query: 'блок питания 650w bronze', used: 3200, fresh: 5400 },
-      pcCase: { name: 'Корпус Mesh ATX + кулер 4 трубки', query: 'корпус пк mesh', used: 2500, fresh: 4800 }
-    }
-  },
-  {
-    level: 'Уверенный 2K QHD (Высокие / Ультра в 144 Гц)',
-    parts: {
-      cpu: { name: 'AMD Ryzen 5 5600 или Intel i5-12400F', query: 'Ryzen 5 5600', used: 8000, fresh: 11000 },
-      mobo: { name: 'B550 / B660 (с охлаждением цепей питания)', query: 'материнская плата B550', used: 6800, fresh: 10200 },
-      ram: { name: '32 ГБ DDR4 (2x16 ГБ 3200-3600 МГц)', query: 'DDR4 32gb 3200', used: 4800, fresh: 7200 },
-      gpu: { name: 'RTX 3070 8 ГБ / RTX 4060 Ti / RX 6700 XT', query: 'RTX 3070', used: 26500, fresh: 41000 },
-      ssd: { name: 'M.2 NVMe SSD 1 ТБ (быстрый с буфером)', query: 'SSD M2 NVMe 1tb', used: 4500, fresh: 7200 },
-      psu: { name: 'DeepCool DQ750 / Montech Gamma II 650W Gold', query: 'блок питания 650w gold', used: 4500, fresh: 7500 },
-      pcCase: { name: 'Продуваемый корпус с 3-4 вертушками + башня', query: 'корпус пк 4 вентилятора', used: 3200, fresh: 5800 }
-    }
-  },
-  {
-    level: 'Платформа AM5 + DDR5 (Запас на годы вперёд)',
-    parts: {
-      cpu: { name: 'AMD Ryzen 5 7500F (AM5, 6 ядер / 12 потоков)', query: 'Ryzen 5 7500F', used: 12500, fresh: 15500 },
-      mobo: { name: 'B650M AM5 (DDR5, PCIe 4.0)', query: 'материнская плата B650M', used: 9500, fresh: 13500 },
-      ram: { name: '32 ГБ DDR5 (2x16 ГБ 5600-6000 МГц)', query: 'DDR5 32gb 6000', used: 7800, fresh: 10800 },
-      gpu: { name: 'RTX 4070 12 ГБ или RX 7800 XT 16 ГБ', query: 'RTX 4070', used: 44000, fresh: 59000 },
-      ssd: { name: 'M.2 NVMe SSD 1 ТБ PCIe 4.0', query: 'SSD M2 NVMe 1tb PCIe 4.0', used: 5000, fresh: 8000 },
-      psu: { name: '750W 80+ Gold (DeepCool / Montech / Chieftec)', query: 'блок питания 750w gold', used: 5500, fresh: 8800 },
-      pcCase: { name: 'Просторный корпус ATX + кулер 4-5 трубок', query: 'корпус пк atx', used: 3500, fresh: 6500 }
-    }
-  },
-  {
-    level: 'Предтоп 2K / 4K Ультра (Максимальный FPS)',
-    parts: {
-      cpu: { name: 'AMD Ryzen 7 7700 (AM5, 8 ядер / 16 потоков)', query: 'Ryzen 7 7700', used: 18500, fresh: 23500 },
-      mobo: { name: 'B650 ATX (усиленный VRM, радиаторы M.2)', query: 'материнская плата B650 ATX', used: 12000, fresh: 16500 },
-      ram: { name: '32 ГБ DDR5 (2x16 ГБ 6000 МГц CL30)', query: 'DDR5 32gb 6000', used: 8500, fresh: 11800 },
-      gpu: { name: 'RTX 4070 Super / RTX 4070 Ti 12 ГБ', query: 'RTX 4070 Super', used: 55000, fresh: 72000 },
-      let html =
-'' + bestTier.level + '' +
-'' +
-'Итого: ' + fmt(bestTotal) + '' +
-'Остаток: ' + fmt(leftOver) + '' +
-'';
-CATS.forEach(c => {
-const item = bestTier.parts[c.key];
-const st = cond[c.key];
-const pr = getPrice(item, st);
-const link = getSearchUrl(item.query, st);
-const shopLabel = st === 'used' ? 'Авито Смоленск →' : 'Смотреть новое →';
-html +=
-'' +
-'' +
-'' + c.title + '' +
-'' +
-'Б/У' +
-'Новое' +
-'' +
-'' +
-'' + item.name + '' +
-'' +
-'~ ' + fmt(pr) + '' +
-'' + shopLabel + '' +
-'' +
-'';
-});
-if (withMon && bestMon) {
-const st = cond.mon;
-const pr = getPrice(bestMon, st);
-const link = getSearchUrl(bestMon.query, st);
-const shopLabel = st === 'used' ? 'Авито Смоленск →' : 'Смотреть новое →';
-html +=
-'' +
-'' +
-'Монитор 144+ Гц' +
-'' +
-'Б/У' +
-'Новое' +
-'' +
-'' +
-'' + bestMon.name + '' +
-'' +
-'~ ' + fmt(pr) + '' +
-'' + shopLabel + '' +
-'' +
-'';
+const slider = document.getElementById('slider');
+const bVal = document.getElementById('bVal');
+const incMon = document.getElementById('incMon');
+const spentVal = document.getElementById('spentVal');
+const listEl = document.getElementById('list');
+
+function stepBudget(delta) {
+  let v = parseInt(slider.value, 10) + delta;
+  if (v < 0) v = 0;
+  if (v > 200000) v = 200000;
+  slider.value = v;
+  render();
 }
-card.innerHTML = html;
+
+document.getElementById('m5').onclick = () => stepBudget(-5000);
+document.getElementById('m1').onclick = () => stepBudget(-1000);
+document.getElementById('p1').onclick = () => stepBudget(1000);
+document.getElementById('p5').onclick = () => stepBudget(5000);
+document.getElementById('buildBtn').onclick = () => render();
+slider.oninput = () => render();
+incMon.onchange = () => render();
+
+function render() {
+  const budget = parseInt(slider.value, 10);
+  bVal.textContent = budget.toLocaleString('ru-RU') + ' ₽';
+  listEl.innerHTML = '';
+
+  if (budget < 15000) {
+    spentVal.textContent = '0 ₽';
+    listEl.innerHTML = '<div class="box warn">Сдвинь бюджет выше 15 000 ₽ или нажми +5к, чтобы собрать ПК.</div>';
+    return;
+  }
+
+  const active = DB.filter(p => incMon.checked || p.id !== 'mon');
+  const sumShare = active.reduce((acc, p) => acc + p.share, 0);
+  let total = 0;
+
+  active.forEach(p => {
+    const isU = usedMap[p.id];
+    const limit = budget * (p.share / sumShare) * 1.15;
+    let pick = p.list[0];
+    for (const item of p.list) {
+      const pr = isU ? item.u : item.n;
+      if (pr <= limit) pick = item;
+    }
+    const price = isU ? pick.u : pick.n;
+    total += price;
+
+    const q = encodeURIComponent(pick.name.split('/')[0].trim());
+    const card = document.createElement('div');
+    card.className = 'part';
+
+    const top = document.createElement('div');
+    top.className = 'part-top';
+
+    const info = document.createElement('div');
+    info.innerHTML = '<div class="p-cat">' + p.cat + '</div><div class="p-name">' + pick.name + '</div><div class="p-price">~ ' + price.toLocaleString('ru-RU') + ' ₽</div>';
+
+    const cBtn = document.createElement('button');
+    cBtn.className = 'cond-btn' + (isU ? ' used' : '');
+    cBtn.textContent = isU ? 'Б/У (Авито)' : 'Новое';
+    cBtn.onclick = () => {
+      usedMap[p.id] = !usedMap[p.id];
+      localStorage.setItem('pc_used_map', JSON.stringify(usedMap));
+      render();
+    };
+
+    top.appendChild(info);
+    top.appendChild(cBtn);
+    card.appendChild(top);
+
+    const links = document.createElement('div');
+    links.className = 'links';
+    links.innerHTML =
+      '<a class="s-link" href="' + AVITO + q + '" target="_blank">Авито (Смоленск)</a>' +
+      '<a class="s-link" href="' + DNS + q + '" target="_blank">DNS</a>';
+    card.appendChild(links);
+
+    listEl.appendChild(card);
+  });
+
+  spentVal.textContent = total.toLocaleString('ru-RU') + ' ₽';
 }
+
 render();
+</script>
+</body>
+</html>
