@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PyMuPDF
         run: pip install pymupdf
-      - name: Parse and Build Compact HTML
+      - name: Parse and Build Clean HTML
         run: |
           python3 - << 'EOF'
           import urllib.request, re, json, os, fitz
@@ -76,15 +76,16 @@ jobs:
                               res_blocks = []
                               if paras:
                                   for pi, (py, plabel) in enumerate(paras):
-                                      start_y = py - 26 if pi > 0 else y_top + 2
-                                      end_y = paras[pi+1][0] - 26 if pi+1 < len(paras) else 99999
+                                      start_y = py - 10 if pi > 0 else y_top + 2
+                                      end_y = paras[pi+1][0] - 10 if pi+1 < len(paras) else 99999
                                       txt = ' '.join(w[4] for w in col_w if start_y <= w[1] < end_y and not re.search(r'ДИРЕКТОР|СОСТАВИЛ|Замена|Подстановка', w[4], re.I))
-                                      if txt.strip():
-                                          res_blocks.append({"para": plabel, "text": txt.strip()})
+                                      txt = txt.strip()
+                                      if re.search(r'[А-ЯЁа-яё]{3,}', txt):
+                                          res_blocks.append({"para": plabel, "text": txt})
                               else:
-                                  txt = ' '.join(w[4] for w in col_w if not re.search(r'ДИРЕКТОР|СОСТАВИЛ|Замена|Подстановка', w[4], re.I))
-                                  if txt.strip():
-                                      res_blocks.append({"para": "Занятия", "text": txt.strip()})
+                                  txt = ' '.join(w[4] for w in col_w if not re.search(r'ДИРЕКТОР|СОСТАВИЛ|Замена|Подстановка', w[4], re.I)).strip()
+                                  if re.search(r'[А-ЯЁа-яё]{3,}', txt):
+                                      res_blocks.append({"para": "Занятия", "text": txt})
                               if res_blocks:
                                   groups_data[gname] = res_blocks
                   days.append({"title": title, "pdf": local_pdf, "groups": groups_data})
@@ -139,5 +140,5 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add index.html schedule.json pdfs/
-          git commit -m "Fix row split and compact layout" || exit 0
+          git commit -m "Fix teacher initials and empty shift rows" || exit 0
           git push
