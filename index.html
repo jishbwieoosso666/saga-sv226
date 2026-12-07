@@ -4,7 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=3.0" />
   <title>Расписание СВ-2-26</title>
-  <script src="https://cloudflare.com"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 14px; background: #f2f4f8; color: #1a1a1a; }
     .top { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
@@ -35,15 +34,28 @@
 <div class="card" id="output">Подключаюсь к сайту академии...</div>
 
 <script>
-pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cloudflare.com';
-
-const TARGET_SITE = 'https://' + 'saga67.ru' + '/studentu/raspisanie-zanyatiy/';
+const CDN_BASE = 'https://' + 'https://cloudflare.com';
+const TARGET_SITE = 'https://' + 'saga67.ru/studentu/raspisanie-zanyatiy/';
 let currentGroup = localStorage.getItem('saga_group') || 'СВ-2-26';
 let showFull = false;
 let currentPdfUrl = '';
 let currentTitle = '';
 
 document.getElementById('groupBtn').innerText = currentGroup;
+
+function loadPdfLib() {
+  return new Promise((resolve, reject) => {
+    if (window.pdfjsLib) return resolve(window.pdfjsLib);
+    const s = document.createElement('script');
+    s.src = CDN_BASE + 'pdf.min.js';
+    s.onload = () => {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN_BASE + 'pdf.worker.min.js';
+      resolve(window.pdfjsLib);
+    };
+    s.onerror = reject;
+    document.head.appendChild(s);
+  });
+}
 
 function changeGroup() {
   const g = prompt('Введи название группы (например, СВ-2-26):', currentGroup);
@@ -63,8 +75,8 @@ function toggleMode() {
 
 async function fetchWithProxy(url) {
   const proxies = [
-    'https://allorigins.win' + encodeURIComponent(url),
-    'https://corsproxy.io?' + encodeURIComponent(url)
+    'https://' + 'api.allorigins.win/raw?url=' + encodeURIComponent(url),
+    'https://' + 'corsproxy.io/?' + encodeURIComponent(url)
   ];
   for (const p of proxies) {
     try {
@@ -123,6 +135,7 @@ async function openSchedule(pdfUrl, title) {
   out.innerHTML = 'Скачиваю и разбираю PDF...';
 
   try {
+    const pdfjsLib = await loadPdfLib();
     const res = await fetchWithProxy(pdfUrl);
     const buf = await res.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
