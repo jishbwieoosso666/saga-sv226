@@ -1,6 +1,5 @@
 package ru.saga67.schedule
 
-import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -9,11 +8,12 @@ import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import androidx.appcompat.app.AppCompatActivity
 import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
-class MainActivity : Activity() {
+class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -21,7 +21,7 @@ class MainActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(Color.WHITE)
-            setPadding(32, 32, 32, 32)
+            setPadding(32, 48, 32, 32)
         }
 
         val status = TextView(this).apply {
@@ -61,7 +61,7 @@ class MainActivity : Activity() {
                     if (items.isEmpty()) {
                         status.text = "Ссылки на PDF не найдены"
                     } else {
-                        status.text = "Расписание САГА (нажми на день):"
+                        status.text = "Расписание САГА (СВ-2-26):"
                         for ((title, link) in items) {
                             val btn = Button(this).apply {
                                 text = title.replace("2026-2027 учебного года", "").trim()
@@ -75,7 +75,7 @@ class MainActivity : Activity() {
                 }
             } catch (e: Exception) {
                 runOnUiThread {
-                    status.text = "Ошибка: ${e.message}"
+                    status.text = "Ошибка сети: ${e.message}"
                 }
             }
         }
