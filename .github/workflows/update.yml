@@ -17,7 +17,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PyMuPDF
         run: pip install pymupdf
-      - name: Parse SAGA Schedule
+      - name: Parse and Build Static HTML
         run: |
           python3 - << 'EOF'
           import urllib.request, re, json, os, fitz
@@ -77,24 +77,58 @@ jobs:
                                   for pi, (py, plabel) in enumerate(paras):
                                       end_y = paras[pi+1][0] - 8 if pi+1 < len(paras) else 99999
                                       txt = ' '.join(w[4] for w in col_w if py - 10 <= w[1] < end_y and not re.search(r'ДИРЕКТОР|СОСТАВИЛ', w[4], re.I))
-                                      res_blocks.append({"para": plabel, "text": txt or "— нет пары —"})
+                                      if txt.strip():
+                                          res_blocks.append({"para": plabel, "text": txt.strip()})
                               else:
                                   txt = ' '.join(w[4] for w in col_w if not re.search(r'ДИРЕКТОР|СОСТАВИЛ', w[4], re.I))
-                                  if txt:
-                                      res_blocks.append({"para": "Занятия", "text": txt})
+                                  if txt.strip():
+                                      res_blocks.append({"para": "Занятия", "text": txt.strip()})
                               if res_blocks:
                                   groups_data[gname] = res_blocks
-                  days.append({"title": title, "pdf": local_pdf, "source": full_url, "groups": groups_data})
+                  days.append({"title": title, "pdf": local_pdf, "groups": groups_data})
               except Exception as e:
                   print("Skip:", full_url, e)
 
           with open("schedule.json", "w", encoding="utf-8") as f:
               json.dump({"days": days}, f, ensure_ascii=False, indent=2)
+
+          # Генерируем мгновенный статичный HTML без ожидания загрузки
+          cards_html = ""
+          if not days:
+              cards_html = "<div class='card'>На сайте САГА пока нет файлов расписания.</div>"
+          else:
+              for idx, d in enumerate(days):
+                  blocks = d.get("groups", {}).get("СВ-2-26", [])
+                  short_title = d["title"].replace("Расписание занятий на ", "")
+                  cards_html += f"<div class='card'><div class='day-hdr'>СВ-2-26 • {short_title}</div>"
+                  if blocks:
+                      for b in blocks:
+                          cards_html += f"<div class='para'><span class='p-time'>{b['para']}</span><div class='p-txt'>{b['text']}</div></div>"
+                  else:
+                      cards_html += "<div class='p-txt'>Занятий не указано (практика/выходной)</div>"
+                  cards_html += f"<a class='pdf-btn' href='{d['pdf']}'>Открыть полный PDF →</a></div>"
+
+          page = f"""<!DOCTYPE html>
+          <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+          <title>Расписание СВ-2-26</title>
+          <style>
+          body{{font-family:sans-serif;margin:0;padding:10px;background:#f2f4f8;color:#111}}
+          .card{{background:#fff;padding:12px 14px;border-radius:12px;margin-bottom:10px;box-shadow:0 1px 4px rgba(0,0,0,.08)}}
+          .day-hdr{{font-weight:700;font-size:15px;color:#1e62d0;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e2e8f0}}
+          .para{{margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #f1f5f9}}
+          .para:last-of-type{{border:none;margin-bottom:4px}}
+          .p-time{{font-weight:700;font-size:13px;color:#475569;display:block}}
+          .p-txt{{font-size:14px;line-height:1.35;margin-top:2px}}
+          .pdf-btn{{display:inline-block;margin-top:6px;font-size:13px;color:#1e62d0;text-decoration:none;font-weight:600}}
+          </style></head><body>{cards_html}</body></html>"""
+
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(page)
           EOF
       - name: Commit data
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
-          git add schedule.json pdfs/
-          git commit -m "Update schedule" || exit 0
+          git add index.html schedule.json pdfs/
+          git commit -m "Build static schedule" || exit 0
           git push
