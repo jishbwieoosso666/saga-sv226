@@ -1,0 +1,116 @@
+{
+  "updated": "07.12.2026 23:14",
+  "live_hits": 0,
+  "prices": {
+    "cpu_1": {
+      "price": 5500,
+      "live": false,
+      "count": 0
+    },
+    "cpu_2": {
+      "price": 8500,
+      "live": false,
+      "count": 0
+    },
+    "cpu_3": {
+      "price": 13500,
+      "live": false,
+      "count": 0
+    },
+    "cpu_4": {
+      "price": 31000,
+      "live": false,
+      "count": 0
+    },
+    "mb_1": {
+      "price": 4800,
+      "live": false,
+      "count": 0
+    },
+    "mb_2": {
+      "price": 6800,
+      "live": false,
+      "count": 0
+    },
+    "mb_3": {
+      "price": 10500,
+      "live": false,
+      "count": 0
+    },
+    "ram_1": {
+      "price": 2200,
+      "live": false,
+      "count": 0
+    },
+    "ram_2": {
+      "price": 4200,
+      "live": false,
+      "count": 0
+    },
+    "ram_3": {
+      "price": 8000,
+      "live": false,
+      "count": 0
+    },
+    "gpu_1": {
+      "price": 5500,
+      "live": false,
+      "count": 0
+    },
+    "gpu_2": {
+      "price": 10500,
+      "live": false,
+      "count": 0
+    },
+    "gpu_3": {
+      "price": 15500,
+      "live": false,
+      "count": 0
+    },
+    "gpu_4": {
+      "price": 21500,
+      "live": false,
+      "count": 0
+    },
+    "gpu_5": {
+      "price": 26500,
+      "live": false,
+      "count": 0
+    },
+    "gpu_6": {
+      "price": 44000,
+      "live": false,
+      "count": 0
+    },
+    "gpu_7": {
+      "price": 54000,
+      "live": false,
+      "count": 0
+    },
+    "case_1": {
+      "price": 2200,
+      "live": false,
+      "count": 0
+    },
+    "case_2": {
+      "price": 3500,
+      "live": false,
+      "count": 0
+    },
+    "mon_1": {
+      "price": 7500,
+      "live": false,
+      "count": 0
+    },
+    "mon_2": {
+      "price": 9500,
+      "live": false,
+      "count": 0
+    },
+    "mon_3": {
+      "price": 15000,
+      "live": false,
+      "count": 0
+    }
+  }
+}
