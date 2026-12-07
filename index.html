@@ -34,8 +34,8 @@
 <div class="card" id="output">Подключаюсь к сайту академии...</div>
 
 <script>
-const CDN_BASE = 'https://' + 'https://cloudflare.com';
-const TARGET_SITE = 'https://' + 'saga67.ru/studentu/raspisanie-zanyatiy/';
+const CDN = 'https://unpkg.com';
+const TARGET_SITE = 'https://saga67.ru';
 let currentGroup = localStorage.getItem('saga_group') || 'СВ-2-26';
 let showFull = false;
 let currentPdfUrl = '';
@@ -47,9 +47,9 @@ function loadPdfLib() {
   return new Promise((resolve, reject) => {
     if (window.pdfjsLib) return resolve(window.pdfjsLib);
     const s = document.createElement('script');
-    s.src = CDN_BASE + 'pdf.min.js';
+    s.src = CDN + 'pdf.min.js';
     s.onload = () => {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN_BASE + 'pdf.worker.min.js';
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = CDN + 'pdf.worker.min.js';
       resolve(window.pdfjsLib);
     };
     s.onerror = reject;
@@ -73,18 +73,22 @@ function toggleMode() {
   if (currentPdfUrl) openSchedule(currentPdfUrl, currentTitle);
 }
 
-async function fetchWithProxy(url) {
+async function fetchFast(url) {
   const proxies = [
-    'https://' + 'api.allorigins.win/raw?url=' + encodeURIComponent(url),
-    'https://' + 'corsproxy.io/?' + encodeURIComponent(url)
+    'https://codetabs.com' + encodeURIComponent(url),
+    'https://corsproxy.io?' + encodeURIComponent(url),
+    'https://allorigins.win' + encodeURIComponent(url)
   ];
   for (const p of proxies) {
     try {
-      const res = await fetch(p);
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(p, { signal: ctrl.signal });
+      clearTimeout(t);
       if (res.ok) return res;
     } catch (e) {}
   }
-  throw new Error('Сайт академии временно недоступен');
+  throw new Error('Не удалось связаться с сайтом САГА');
 }
 
 async function loadSite() {
@@ -92,13 +96,13 @@ async function loadSite() {
   const daysDiv = document.getElementById('days');
   status.innerText = 'Проверяю свежие файлы на сайте САГА...';
   try {
-    const res = await fetchWithProxy(TARGET_SITE);
+    const res = await fetchFast(TARGET_SITE);
     const html = await res.text();
     const doc = new DOMParser().parseFromString(html, 'text/html');
-    const links = Array.from(doc.querySelectorAll('a[href$=".pdf"], a[href*=".pdf"]'))
+    const links = Array.from(doc.querySelectorAll('a[href*=".pdf"]'))
       .map(a => {
         const href = a.getAttribute('href');
-        const fullUrl = href.startsWith('http') ? href : ('https://' + 'saga67.ru' + href);
+        const fullUrl = href.startsWith('http') ? href : ('https://saga67.ru' + href);
         const title = a.textContent.replace(/\s+/g, ' ').replace('2026-2027 учебного года', '').trim();
         return { title, url: fullUrl };
       })
@@ -106,7 +110,7 @@ async function loadSite() {
 
     daysDiv.innerHTML = '';
     if (!links.length) {
-      status.innerText = 'Файлы расписания на странице не найдены.';
+      status.innerText = 'Файлы расписания не найдены.';
       return;
     }
 
@@ -124,7 +128,7 @@ async function loadSite() {
       if (idx === 0) openSchedule(item.url, item.title);
     });
   } catch (err) {
-    status.innerText = 'Ошибка загрузки: ' + err.message;
+    status.innerText = 'Ошибка: ' + err.message;
   }
 }
 
@@ -136,7 +140,7 @@ async function openSchedule(pdfUrl, title) {
 
   try {
     const pdfjsLib = await loadPdfLib();
-    const res = await fetchWithProxy(pdfUrl);
+    const res = await fetchFast(pdfUrl);
     const buf = await res.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
 
@@ -240,10 +244,6 @@ function showBells() {
 1 пара: 8:30–9:40
 2 пара: 9:55–11:05
 3 пара: 11:15–12:25
-4 пара: 12:35–13:45</pre>`;
+4 пара: 12:35–13:45`;
 }
-
 loadSite();
-</script>
-</body>
-</html>
