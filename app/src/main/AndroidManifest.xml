@@ -7,7 +7,7 @@
     <application
         android:allowBackup="true"
         android:label="Расписание СВ-2-26"
-        android:theme="@style/Theme.Material3.DayNight">
+        android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar">
         <activity
             android:name=".MainActivity"
             android:exported="true">
