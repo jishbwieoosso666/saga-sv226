@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PyMuPDF
         run: pip install pymupdf
-      - name: Parse and Build Dark Festive HTML
+      - name: Parse and Build 4-Slot Dark HTML
         run: |
           python3 - << 'EOF'
           import urllib.request, re, json, os, fitz
@@ -74,6 +74,7 @@ jobs:
                               gname = h[4].upper()
                               left_b = (row_headers[i-1][2] + h[0]) / 2 if i > 0 else h[0] - 40
                               right_b = (h[2] + row_headers[i+1][0]) / 2 if i < len(row_headers)-1 else h[2] + 60
+                              seen_labels = set()
 
                               if row_boxes:
                                   for (rx0, ry0, rx1, ry1) in row_boxes:
@@ -89,12 +90,15 @@ jobs:
                                       p_num = m_p.group(1)
                                       t_str = times[-1].replace(' ', '')
                                       plabel = f"{p_num} пара ({t_str})"
+                                      if plabel in seen_labels:
+                                          continue
 
                                       c_words = [w for w in words if left_b <= (w[0]+w[2])/2 <= right_b and ry0 - 2 <= (w[1]+w[3])/2 <= ry1 + 2]
                                       c_words.sort(key=lambda w: (round(w[1]/5), w[0]))
                                       txt = ' '.join(w[4] for w in c_words if not re.search(r'ДИРЕКТОР|СОСТАВИЛ|Замена|Подстановка', w[4], re.I)).strip()
                                       txt = re.sub(r'\s+\d+$', '', txt).strip()
                                       if re.search(r'[А-ЯЁа-яё]{3,}', txt):
+                                          seen_labels.add(plabel)
                                           groups_data.setdefault(gname, []).append({"para": plabel, "text": txt})
 
                   days.append({"title": title, "pdf": local_pdf, "groups": groups_data})
@@ -110,14 +114,15 @@ jobs:
               cols_html = "<div class='col'>На сайте САГА пока нет файлов расписания.</div>"
           else:
               for idx, d in enumerate(days[:2]):
-                  blocks = d.get("groups", {}).get("СВ-2-26", [])
+                  blocks = d.get("groups", {}).get("СВ-2-26", [])[:4]
                   short_title = d["title"].replace("Расписание занятий на ", "")
                   cols_html += f"<div class='col'><div class='day-hdr'>{short_title}</div>"
-                  if blocks:
-                      for b in blocks:
+                  for slot in range(4):
+                      if slot < len(blocks):
+                          b = blocks[slot]
                           cols_html += f"<div class='para'><span class='p-time'>{b['para']}</span><div class='p-txt'>{b['text']}</div></div>"
-                  else:
-                      cols_html += "<div class='p-txt'>Нет занятий</div>"
+                      else:
+                          cols_html += "<div class='para empty'><span class='p-time'>—</span><div class='p-txt'>пусто</div></div>"
                   cols_html += "</div>"
                   parts = short_title.split()
                   lbl = f"{parts[0]} {parts[1]}" if len(parts) > 1 else short_title
@@ -149,10 +154,11 @@ jobs:
           .b3{{fill:#facc15;filter:drop-shadow(0 0 4px #facc15)}}
           .b4{{fill:#4ade80;filter:drop-shadow(0 0 4px #4ade80)}}
           .grid{{display:flex;gap:8px;align-items:stretch}}
-          .col{{flex:1;width:50%;background:#1e293b;padding:9px 10px;border-radius:12px;border:1px solid #334155;box-shadow:0 4px 10px rgba(0,0,0,.35)}}
+          .col{{flex:1;width:50%;background:#1e293b;padding:9px 10px;border-radius:12px;border:1px solid #334155;box-shadow:0 4px 10px rgba(0,0,0,.35);display:flex;flex-direction:column}}
           .day-hdr{{font-weight:700;font-size:12.5px;color:#38bdf8;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid #334155;line-height:1.2}}
-          .para{{margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #293548}}
+          .para{{margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #293548;min-height:46px}}
           .para:last-child{{border:none;margin-bottom:0;padding-bottom:0}}
+          .para.empty .p-time,.para.empty .p-txt{{color:#475569;font-style:italic}}
           .p-time{{font-weight:700;font-size:10.5px;color:#94a3b8;display:block;line-height:1.2;margin-bottom:2px}}
           .p-txt{{font-size:12px;line-height:1.28;color:#f8fafc;word-wrap:break-word}}
           .footer{{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:0 4px;font-size:11px;color:#64748b}}
@@ -162,12 +168,12 @@ jobs:
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(page)
           EOF
-      - name: Commit data
+                - name: Commit data
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add index.html schedule.json pdfs/
-          git commit -m "Update schedule every 15m" || exit 0
+          git commit -m "Always render 4 slots" || exit 0
           git push
       - uses: actions/configure-pages@v4
       - uses: actions/upload-pages-artifact@v3
