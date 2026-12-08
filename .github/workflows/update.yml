@@ -84,12 +84,12 @@ jobs:
                                       l_words.sort(key=lambda w: (round(w[1]/5), w[0]))
                                       l_txt = ' '.join(w[4] for w in l_words)
                                       m_p = re.search(r'([1-4])\s*пара', l_txt, re.I)
-                                      if not m_p:
+                                      times = re.findall(r'\d{1,2}[.:]\d{2}\s*[-–]\s*\d{1,2}[.:]\d{2}', l_txt)
+                                      if not m_p or not times:
                                           continue
                                       p_num = m_p.group(1)
-                                      times = re.findall(r'\d{1,2}[.:]\d{2}\s*[-–]\s*\d{1,2}[.:]\d{2}', l_txt)
-                                      t_str = times[-1].replace(' ', '') if times else ''
-                                      plabel = f"{p_num} пара ({t_str})" if t_str else f"{p_num} пара"
+                                      t_str = times[-1].replace(' ', '')
+                                      plabel = f"{p_num} пара ({t_str})"
 
                                       c_words = [w for w in words if left_b <= (w[0]+w[2])/2 <= right_b and ry0 - 2 <= (w[1]+w[3])/2 <= ry1 + 2]
                                       c_words.sort(key=lambda w: (round(w[1]/5), w[0]))
@@ -150,7 +150,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add index.html schedule.json pdfs/
-          git commit -m "Exact row bbox + larger padding" || exit 0
+          git commit -m "Filter sub-row duplicates" || exit 0
           git push
       - uses: actions/configure-pages@v4
       - uses: actions/upload-pages-artifact@v3
