@@ -21,7 +21,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PyMuPDF
         run: pip install pymupdf
-      - name: Parse and Build 4-Slot Dark HTML
+      - name: Parse and Build Warm Winter HTML
         run: |
           python3 - << 'EOF'
           import urllib.request, re, json, os, fitz
@@ -128,15 +128,17 @@ jobs:
                   lbl = f"{parts[0]} {parts[1]}" if len(parts) > 1 else short_title
                   pdf_links += f"<a class='pdf-btn' href='{d['pdf']}'>PDF ({lbl})</a>"
 
-          garland = """<div class='garland'>
-            <svg viewBox='0 0 400 26' preserveAspectRatio='none'>
-              <path d='M0,4 Q50,20 100,6 T200,6 T300,6 T400,4' fill='none' stroke='#334155' stroke-width='1.5'/>
-              <circle class='b1' cx='25' cy='11' r='3.5'/><circle class='b2' cx='55' cy='14' r='3.5'/>
-              <circle class='b3' cx='85' cy='9' r='3.5'/><circle class='b4' cx='120' cy='12' r='3.5'/>
-              <circle class='b1' cx='155' cy='14' r='3.5'/><circle class='b2' cx='190' cy='8' r='3.5'/>
-              <circle class='b3' cx='225' cy='12' r='3.5'/><circle class='b4' cx='260' cy='14' r='3.5'/>
-              <circle class='b1' cx='295' cy='8' r='3.5'/><circle class='b2' cx='330' cy='12' r='3.5'/>
-              <circle class='b3' cx='365' cy='13' r='3.5'/><circle class='b4' cx='390' cy='7' r='3.5'/>
+          icicles = """<div class='icicles'>
+            <svg viewBox='0 0 400 20' preserveAspectRatio='none'>
+              <defs><linearGradient id='ice' x1='0' y1='0' x2='0' y2='1'><stop offset='0%' stop-color='#e0f2fe'/><stop offset='100%' stop-color='#7dd3fc' stop-opacity='0.75'/></linearGradient></defs>
+              <path d='M0,0 L400,0 L400,4 L388,15 L376,3 L360,18 L345,4 L328,12 L315,3 L296,19 L280,4 L262,14 L248,3 L228,17 L212,4 L194,13 L180,3 L160,19 L144,4 L125,14 L110,3 L92,18 L76,4 L58,12 L44,3 L24,17 L10,4 Z' fill='url(#ice)'/>
+            </svg>
+          </div>"""
+
+          snow = """<div class='snow'>
+            <svg viewBox='0 0 400 24' preserveAspectRatio='none'>
+              <path d='M0,12 Q65,2 135,11 T275,9 T400,12 L400,24 L0,24 Z' fill='#bae6fd' opacity='0.45'/>
+              <path d='M0,16 Q90,7 195,15 T400,13 L400,24 L0,24 Z' fill='#f8fafc'/>
             </svg>
           </div>"""
 
@@ -146,24 +148,22 @@ jobs:
           <title>Расписание СВ-2-26</title>
           <style>
           *{{box-sizing:border-box}}
-          body{{font-family:-apple-system,BlinkMacSystemFont,sans-serif;margin:0;padding:0 8px 8px;background:#0b1120;color:#f1f5f9}}
-          .garland{{width:100%;height:22px;margin-bottom:2px;overflow:hidden}}
-          .garland svg{{width:100%;height:100%}}
-          .b1{{fill:#f43f5e;filter:drop-shadow(0 0 4px #f43f5e)}}
-          .b2{{fill:#38bdf8;filter:drop-shadow(0 0 4px #38bdf8)}}
-          .b3{{fill:#facc15;filter:drop-shadow(0 0 4px #facc15)}}
-          .b4{{fill:#4ade80;filter:drop-shadow(0 0 4px #4ade80)}}
+          body{{font-family:-apple-system,BlinkMacSystemFont,sans-serif;margin:0;padding:0 8px 26px;background:linear-gradient(180deg,#2b1d16 0%,#3c271d 100%);color:#fdf8f6;position:relative;min-height:100vh}}
+          .icicles{{width:100%;height:18px;margin-bottom:4px;overflow:hidden}}
+          .icicles svg{{width:100%;height:100%;display:block}}
+          .snow{{position:fixed;bottom:0;left:0;width:100%;height:22px;pointer-events:none}}
+          .snow svg{{width:100%;height:100%;display:block}}
           .grid{{display:flex;gap:8px;align-items:stretch}}
-          .col{{flex:1;width:50%;background:#1e293b;padding:9px 10px;border-radius:12px;border:1px solid #334155;box-shadow:0 4px 10px rgba(0,0,0,.35);display:flex;flex-direction:column}}
-          .day-hdr{{font-weight:700;font-size:12.5px;color:#38bdf8;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid #334155;line-height:1.2}}
-          .para{{margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #293548;min-height:46px}}
+          .col{{flex:1;width:50%;background:rgba(66,43,32,0.88);padding:9px 10px;border-radius:12px;border:1px solid #5c3d2e;box-shadow:0 4px 10px rgba(0,0,0,.3);display:flex;flex-direction:column}}
+          .day-hdr{{font-weight:700;font-size:12.5px;color:#fbbf24;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid #5c3d2e;line-height:1.2}}
+          .para{{margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #4d3326;min-height:46px}}
           .para:last-child{{border:none;margin-bottom:0;padding-bottom:0}}
-          .para.empty .p-time,.para.empty .p-txt{{color:#475569;font-style:italic}}
-          .p-time{{font-weight:700;font-size:10.5px;color:#94a3b8;display:block;line-height:1.2;margin-bottom:2px}}
-          .p-txt{{font-size:12px;line-height:1.28;color:#f8fafc;word-wrap:break-word}}
-          .footer{{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:0 4px;font-size:11px;color:#64748b}}
-          .pdf-btn{{color:#38bdf8;text-decoration:none;font-weight:600;margin-left:8px}}
-          </style></head><body>{garland}<div class='grid'>{cols_html}</div><div class='footer'><span>СВ-2-26</span><div>{pdf_links}</div></div></body></html>"""
+          .para.empty .p-time,.para.empty .p-txt{{color:#8c6a58;font-style:italic}}
+          .p-time{{font-weight:700;font-size:10.5px;color:#d6b8a8;display:block;line-height:1.2;margin-bottom:2px}}
+          .p-txt{{font-size:12px;line-height:1.28;color:#fff7ed;word-wrap:break-word}}
+          .footer{{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:0 4px;font-size:11px;color:#c4a493}}
+          .pdf-btn{{color:#fbbf24;text-decoration:none;font-weight:600;margin-left:8px}}
+          </style></head><body>{icicles}<div class='grid'>{cols_html}</div><div class='footer'><span>СВ-2-26</span><div>{pdf_links}</div></div>{snow}</body></html>"""
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(page)
@@ -173,7 +173,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add index.html schedule.json pdfs/
-          git commit -m "Always render 4 slots" || exit 0
+          git commit -m "Warm wallpaper theme with icicles and snow" || exit 0
           git push
       - uses: actions/configure-pages@v4
       - uses: actions/upload-pages-artifact@v3
