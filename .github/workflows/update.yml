@@ -168,7 +168,7 @@ jobs:
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(page)
           EOF
-                - name: Commit data
+      - name: Commit data
         run: |
           git config user.name "github-actions"
           git config user.email "actions@github.com"
