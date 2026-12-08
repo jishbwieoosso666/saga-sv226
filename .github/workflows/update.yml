@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PyMuPDF
         run: pip install pymupdf
-      - name: Parse and Build Clean HTML
+      - name: Parse by Table Grid
         run: |
           python3 - << 'EOF'
           import urllib.request, re, json, os, fitz
@@ -53,46 +53,46 @@ jobs:
                   group_rx = re.compile(r'^[А-ЯЁA-Z]{1,4}-\d{1,2}-\d{2}$')
 
                   for page in doc:
-                      words = page.get_text("words")
-                      headers = sorted([w for w in words if group_rx.match(w[4].upper())], key=lambda w: (round(w[1]/10), w[0]))
-                      rows = {}
-                      for h in headers:
-                          ry = round(h[1] / 12)
-                          rows.setdefault(ry, []).append(h)
-                      for ry, row_headers in rows.items():
-                          row_headers.sort(key=lambda w: w[0])
-                          y_top = row_headers[0][3]
-                          for i, h in enumerate(row_headers):
-                              gname = h[4].upper()
-                              left_b = (row_headers[i-1][2] + h[0]) / 2 if i > 0 else h[0] - 40
-                              right_b = (h[2] + row_headers[i+1][0]) / 2 if i < len(row_headers)-1 else h[2] + 60
-                              col_w = [w for w in words if w[1] > y_top + 2 and left_b <= (w[0]+w[2])/2 <= right_b]
-                              col_w.sort(key=lambda w: (round(w[1]/5), w[0]))
-                              time_w = [w for w in words if w[1] > y_top + 2 and w[0] < 130]
-                              time_w.sort(key=lambda w: (round(w[1]/5), w[0]))
+                      tabs = page.find_tables()
+                      for tab in tabs:
+                          rows = tab.extract()
+                          if not rows:
+                              continue
+                          col_map = {}
+                          header_row_idx = -1
+                          for r_idx, row in enumerate(rows):
+                              for c_idx, cell in enumerate(row):
+                                  if cell:
+                                      val = cell.strip().upper()
+                                      if group_rx.match(val):
+                                          col_map[c_idx] = val
+                                          header_row_idx = r_idx
+                              if col_map:
+                                  break
+                          if not col_map:
+                              continue
 
-                              paras = []
-                              for ti, tw in enumerate(time_w):
-                                  if tw[4] in ('1','2','3','4') and ti+1 < len(time_w) and time_w[ti+1][4].lower().startswith('пар'):
-                                      times = [x[4] for x in time_w if abs(x[1]-tw[1]) < 16 and re.search(r'\d+[.:]\d+', x[4])]
-                                      t_str = times[-1] if times else ""
-                                      paras.append((tw[1], f"{tw[4]} пара ({t_str})" if t_str else f"{tw[4]} пара"))
+                          for r_idx in range(header_row_idx + 1, len(rows)):
+                              row = rows[r_idx]
+                              left_txt = ' '.join((c or '') for c in row[:3])
+                              left_txt = re.sub(r'\s+', ' ', left_txt).strip()
+                              m_para = re.search(r'([1-4])\s*пара', left_txt, re.I)
+                              if not m_para:
+                                  continue
+                              p_num = m_para.group(1)
+                              times = re.findall(r'\d{1,2}[.:]\d{2}\s*[-–]\s*\d{1,2}[.:]\d{2}', left_txt)
+                              t_str = times[-1].replace(' ', '') if times else ''
+                              plabel = f"{p_num} пара ({t_str})" if t_str else f"{p_num} пара"
 
-                              res_blocks = []
-                              if paras:
-                                  for pi, (py, plabel) in enumerate(paras):
-                                      start_y = py - 16 if pi > 0 else y_top + 2
-                                      end_y = paras[pi+1][0] - 16 if pi+1 < len(paras) else 99999
-                                      txt = ' '.join(w[4] for w in col_w if start_y <= w[1] < end_y and not re.search(r'ДИРЕКТОР|СОСТАВИЛ|Замена|Подстановка', w[4], re.I)).strip()
-                                      txt = re.sub(r'\s+\d+$', '', txt).strip()
-                                      if re.search(r'[А-ЯЁа-яё]{3,}', txt):
-                                          res_blocks.append({"para": plabel, "text": txt})
-                              else:
-                                  txt = ' '.join(w[4] for w in col_w if not re.search(r'ДИРЕКТОР|СОСТАВИЛ|Замена|Подстановка', w[4], re.I)).strip()
+                              for c_idx, gname in col_map.items():
+                                  if c_idx >= len(row) or not row[c_idx]:
+                                      continue
+                                  txt = re.sub(r'\s+', ' ', row[c_idx]).strip()
+                                  txt = re.sub(r'\b(Замена|Подстановка|ДИРЕКТОР|СОСТАВИЛ)\b.*', '', txt, flags=re.I).strip()
+                                  txt = re.sub(r'\s+\d+$', '', txt).strip()
                                   if re.search(r'[А-ЯЁа-яё]{3,}', txt):
-                                      res_blocks.append({"para": "Занятия", "text": txt})
-                              if res_blocks:
-                                  groups_data[gname] = res_blocks
+                                      groups_data.setdefault(gname, []).append({"para": plabel, "text": txt})
+
                   days.append({"title": title, "pdf": local_pdf, "groups": groups_data})
               except Exception as e:
                   print("Skip:", full_url, e)
@@ -145,7 +145,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add index.html schedule.json pdfs/
-          git commit -m "Tune row offset to 16px" || exit 0
+          git commit -m "Parse exact PDF table cells" || exit 0
           git push
       - uses: actions/configure-pages@v4
       - uses: actions/upload-pages-artifact@v3
