@@ -81,9 +81,10 @@ jobs:
                               res_blocks = []
                               if paras:
                                   for pi, (py, plabel) in enumerate(paras):
-                                      start_y = py - 8 if pi > 0 else y_top + 2
-                                      end_y = paras[pi+1][0] - 8 if pi+1 < len(paras) else 99999
+                                      start_y = py - 16 if pi > 0 else y_top + 2
+                                      end_y = paras[pi+1][0] - 16 if pi+1 < len(paras) else 99999
                                       txt = ' '.join(w[4] for w in col_w if start_y <= w[1] < end_y and not re.search(r'ДИРЕКТОР|СОСТАВИЛ|Замена|Подстановка', w[4], re.I)).strip()
+                                      txt = re.sub(r'\s+\d+$', '', txt).strip()
                                       if re.search(r'[А-ЯЁа-яё]{3,}', txt):
                                           res_blocks.append({"para": plabel, "text": txt})
                               else:
@@ -144,7 +145,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add index.html schedule.json pdfs/
-          git commit -m "Update schedule" || exit 0
+          git commit -m "Tune row offset to 16px" || exit 0
           git push
       - uses: actions/configure-pages@v4
       - uses: actions/upload-pages-artifact@v3
