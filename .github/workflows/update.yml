@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install PyMuPDF
         run: pip install pymupdf
-      - name: Parse by Row BBox and Build Airy HTML
+      - name: Parse and Build Dark Festive HTML
         run: |
           python3 - << 'EOF'
           import urllib.request, re, json, os, fitz
@@ -124,23 +124,42 @@ jobs:
                   lbl = f"{parts[0]} {parts[1]}" if len(parts) > 1 else short_title
                   pdf_links += f"<a class='pdf-btn' href='{d['pdf']}'>PDF ({lbl})</a>"
 
+          garland = """<div class='garland'>
+            <svg viewBox='0 0 400 26' preserveAspectRatio='none'>
+              <path d='M0,4 Q50,20 100,6 T200,6 T300,6 T400,4' fill='none' stroke='#334155' stroke-width='1.5'/>
+              <circle class='b b1' cx='25' cy='11' r='3.5'/><circle class='b b2' cx='55' cy='14' r='3.5'/>
+              <circle class='b b3' cx='85' cy='9' r='3.5'/><circle class='b b4' cx='120' cy='12' r='3.5'/>
+              <circle class='b b1' cx='155' cy='14' r='3.5'/><circle class='b b2' cx='190' cy='8' r='3.5'/>
+              <circle class='b b3' cx='225' cy='12' r='3.5'/><circle class='b b4' cx='260' cy='14' r='3.5'/>
+              <circle class='b b1' cx='295' cy='8' r='3.5'/><circle class='b b2' cx='330' cy='12' r='3.5'/>
+              <circle class='b b3' cx='365' cy='13' r='3.5'/><circle class='b b4' cx='390' cy='7' r='3.5'/>
+            </svg>
+          </div>"""
+
           page = f"""<!DOCTYPE html>
           <html lang="ru"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
           <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
           <title>Расписание СВ-2-26</title>
           <style>
           *{{box-sizing:border-box}}
-          body{{font-family:sans-serif;margin:0;padding:8px;background:#f2f4f8;color:#111}}
+          body{{font-family:-apple-system,BlinkMacSystemFont,sans-serif;margin:0;padding:0 8px 8px;background:#0b1120;color:#f1f5f9}}
+          .garland{{width:100%;height:22px;margin-bottom:2px;overflow:hidden}}
+          .garland svg{{width:100%;height:100%}}
+          .b1{{fill:#f43f5e;filter:drop-shadow(0 0 4px #f43f5e);animation:gl 1.6s infinite alternate}}
+          .b2{{fill:#38bdf8;filter:drop-shadow(0 0 4px #38bdf8);animation:gl 1.6s .4s infinite alternate}}
+          .b3{{fill:#facc15;filter:drop-shadow(0 0 4px #facc15);animation:gl 1.6s .8s infinite alternate}}
+          .b4{{fill:#4ade80;filter:drop-shadow(0 0 4px #4ade80);animation:gl 1.6s 1.2s infinite alternate}}
+          @keyframes gl{{0%{{opacity:.45}}100%{{opacity:1}}}}
           .grid{{display:flex;gap:8px;align-items:stretch}}
-          .col{{flex:1;width:50%;background:#fff;padding:10px 11px;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.08)}}
-          .day-hdr{{font-weight:700;font-size:13px;color:#1e62d0;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid #e2e8f0;line-height:1.25}}
-          .para{{margin-bottom:9px;padding-bottom:8px;border-bottom:1px solid #f1f5f9}}
+          .col{{flex:1;width:50%;background:#1e293b;padding:9px 10px;border-radius:12px;border:1px solid #334155;box-shadow:0 4px 10px rgba(0,0,0,.35)}}
+          .day-hdr{{font-weight:700;font-size:12.5px;color:#38bdf8;margin-bottom:7px;padding-bottom:5px;border-bottom:1px solid #334155;line-height:1.2}}
+          .para{{margin-bottom:8px;padding-bottom:7px;border-bottom:1px solid #293548}}
           .para:last-child{{border:none;margin-bottom:0;padding-bottom:0}}
-          .p-time{{font-weight:700;font-size:11px;color:#64748b;display:block;line-height:1.2;margin-bottom:2px}}
-          .p-txt{{font-size:12px;line-height:1.3;word-wrap:break-word}}
-          .footer{{display:flex;justify-content:space-between;align-items:center;margin-top:7px;padding:0 4px;font-size:11px;color:#64748b}}
-          .pdf-btn{{color:#1e62d0;text-decoration:none;font-weight:600;margin-left:8px}}
-          </style></head><body><div class='grid'>{cols_html}</div><div class='footer'><span>СВ-2-26</span><div>{pdf_links}</div></div></body></html>"""
+          .p-time{{font-weight:700;font-size:10.5px;color:#94a3b8;display:block;line-height:1.2;margin-bottom:2px}}
+          .p-txt{{font-size:12px;line-height:1.28;color:#f8fafc;word-wrap:break-word}}
+          .footer{{display:flex;justify-content:space-between;align-items:center;margin-top:6px;padding:0 4px;font-size:11px;color:#64748b}}
+          .pdf-btn{{color:#38bdf8;text-decoration:none;font-weight:600;margin-left:8px}}
+          </style></head><body>{garland}<div class='grid'>{cols_html}</div><div class='footer'><span>СВ-2-26</span><div>{pdf_links}</div></div></body></html>"""
 
           with open("index.html", "w", encoding="utf-8") as f:
               f.write(page)
@@ -150,7 +169,7 @@ jobs:
           git config user.name "github-actions"
           git config user.email "actions@github.com"
           git add index.html schedule.json pdfs/
-          git commit -m "Filter sub-row duplicates" || exit 0
+          git commit -m "Add dark theme and glowing garland" || exit 0
           git push
       - uses: actions/configure-pages@v4
       - uses: actions/upload-pages-artifact@v3
